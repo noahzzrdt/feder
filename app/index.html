@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Feder">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Feder</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <div class="marke" id="marke" aria-label="Feder">Feder</div>
+    <div class="kopf-rechts">
+      <span class="status" id="status">Handschrift wird geladen …</span>
+      <label class="knopf leise" for="datei-handschrift">Handschrift laden</label>
+      <input type="file" id="datei-handschrift" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main class="flaeche">
+    <section class="editor" aria-label="Text">
+      <div class="leiste-oben">
+        <span class="titel-klein">Dein Text</span>
+        <span class="zahlen" id="zahlen">0 Wörter</span>
+        <button class="knopf leise klein" id="hilfe-knopf" type="button" aria-expanded="false">Markup</button>
+      </div>
+      <div class="hilfe" id="hilfe" hidden>
+        <code># Titel</code> <code>## Untertitel</code> <code>- Punkt</code> <code>a) Teilaufgabe</code>
+        <code>x^2</code> <code>x_{1}</code> <code>\frac{1}{2}</code> <code>\sqrt{x}</code>
+        <code>[[Ergebnis]]</code> <code>~~verschrieben~~</code> <code>-&gt;</code> <code>=&gt;</code> <code>\cdot</code>
+        <span>Leerzeile = eine Linie frei. Sternchen aus KI-Antworten werden ignoriert.</span>
+      </div>
+      <textarea id="text" spellcheck="false" autocomplete="off"
+        placeholder="Text einfügen oder tippen. Die Seite rechts schreibt sofort mit."></textarea>
+      <div class="warnung" id="fehlend" hidden></div>
+    </section>
+
+    <section class="vorschau" aria-label="Vorschau">
+      <div class="leiste-oben">
+        <span class="titel-klein">Vorschau</span>
+        <div class="blaettern">
+          <button class="rund" id="zurueck" type="button" aria-label="Vorherige Seite">‹</button>
+          <span id="seitenzahl">Seite 1 von 1</span>
+          <button class="rund" id="vor" type="button" aria-label="Nächste Seite">›</button>
+        </div>
+        <button class="knopf leise klein" id="wuerfeln" type="button" title="Andere Varianten deiner Buchstaben">Neu würfeln</button>
+      </div>
+      <div class="blatt-rahmen">
+        <div class="blatt" id="blatt"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="einstellungen">
+    <div class="gruppe">
+      <span class="beschriftung">Papier</span>
+      <div class="segment" id="papier" role="radiogroup" aria-label="Papier">
+        <button type="button" data-wert="liniert" role="radio">Liniert</button>
+        <button type="button" data-wert="kariert" role="radio">Kariert</button>
+        <button type="button" data-wert="gepunktet" role="radio">Gepunktet</button>
+        <button type="button" data-wert="blanko" role="radio">Blanko</button>
+      </div>
+    </div>
+    <div class="gruppe">
+      <span class="beschriftung">Stift</span>
+      <div class="farben" id="farbe" role="radiogroup" aria-label="Stiftfarbe">
+        <button type="button" data-wert="schwarz" role="radio" aria-label="Schwarz" style="--f:#16161a"></button>
+        <button type="button" data-wert="dunkelblau" role="radio" aria-label="Dunkelblau" style="--f:#1d3a8a"></button>
+        <button type="button" data-wert="rot" role="radio" aria-label="Rot" style="--f:#c0262d"></button>
+      </div>
+    </div>
+    <div class="gruppe">
+      <label class="beschriftung" for="groesse">Größe</label>
+      <input type="range" id="groesse" min="0.7" max="1.6" step="0.05">
+    </div>
+    <div class="gruppe">
+      <label class="beschriftung" for="dicke">Dicke</label>
+      <input type="range" id="dicke" min="0.6" max="1.8" step="0.05">
+    </div>
+    <div class="gruppe">
+      <label class="schalter"><input type="checkbox" id="rand"> <span>Randlinie</span></label>
+    </div>
+    <div class="gruppe export">
+      <button class="knopf" id="png" type="button">PNG</button>
+      <button class="knopf" id="pdf" type="button">PDF</button>
+      <button class="knopf haupt" id="goodnotes" type="button">An GoodNotes</button>
+    </div>
+  </footer>
+
+  <div class="meldung" id="meldung" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

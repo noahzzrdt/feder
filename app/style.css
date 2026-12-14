@@ -1,0 +1,92 @@
+:root {
+  --grund: #f4f1ea;
+  --flaeche: #fbfaf6;
+  --linie: #e3ddd0;
+  --text: #22201c;
+  --leise: #7a7468;
+  --akzent: #1d3a8a;
+  --akzent-hell: #e6ebf7;
+  --warn: #b5541a;
+  --radius: 14px;
+  --schatten: 0 1px 2px rgba(40, 30, 10, .06), 0 8px 24px rgba(40, 30, 10, .07);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  color: var(--text);
+  background: var(--grund);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+
+/* Kopf */
+.kopf { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 4px; gap: 12px; }
+.marke { height: 34px; display: flex; align-items: center; font-weight: 600; font-size: 20px; letter-spacing: -.01em; }
+.marke svg { height: 34px; width: auto; }
+.kopf-rechts { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.status { color: var(--leise); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Arbeitsfläche */
+.flaeche { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.15fr); gap: 16px; padding: 8px 20px 12px; min-height: 0; }
+.editor, .vorschau { background: var(--flaeche); border-radius: var(--radius); box-shadow: var(--schatten); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.leiste-oben { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--linie); }
+.titel-klein { font-weight: 600; font-size: 13px; }
+.zahlen { color: var(--leise); font-size: 13px; margin-right: auto; font-variant-numeric: tabular-nums; }
+textarea {
+  flex: 1; border: 0; resize: none; padding: 16px 18px; background: transparent; outline: none;
+  font: 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+}
+.hilfe { padding: 10px 14px; border-bottom: 1px solid var(--linie); font-size: 12.5px; color: var(--leise); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.hilfe code { background: #efebe2; border-radius: 6px; padding: 1px 6px; color: var(--text); }
+.hilfe span { flex-basis: 100%; }
+.warnung { padding: 10px 14px; border-top: 1px solid var(--linie); color: var(--warn); font-size: 13px; background: #fbf1e8; }
+
+/* Vorschau */
+.blaettern { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--leise); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rund { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--linie); background: white; cursor: pointer; line-height: 1; font-size: 17px; }
+.rund:disabled { opacity: .35; cursor: default; }
+.blatt-rahmen { flex: 1; overflow: auto; padding: 18px; display: flex; justify-content: center; align-items: flex-start; background: #ece8df; }
+.blatt { width: 100%; max-width: 640px; aspect-ratio: 210 / 297; background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 10px 30px rgba(0, 0, 0, .08); border-radius: 3px; }
+.blatt svg { width: 100%; height: 100%; display: block; }
+
+/* Einstellungen */
+.einstellungen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 12px 20px 16px; background: var(--flaeche); border-top: 1px solid var(--linie); }
+.gruppe { display: flex; align-items: center; gap: 10px; }
+.beschriftung { font-size: 12.5px; color: var(--leise); }
+.segment { display: inline-flex; background: #ece8df; border-radius: 10px; padding: 3px; }
+.segment button { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 13.5px; }
+.segment button[aria-checked="true"] { background: white; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); font-weight: 600; }
+.farben { display: inline-flex; gap: 8px; }
+.farben button { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--f); cursor: pointer; box-shadow: 0 0 0 2px var(--flaeche), 0 0 0 3px transparent; }
+.farben button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--flaeche), 0 0 0 4px var(--f); }
+input[type="range"] { width: 110px; accent-color: var(--akzent); }
+.schalter { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; }
+.schalter input { accent-color: var(--akzent); width: 16px; height: 16px; }
+.export { margin-left: auto; }
+
+.knopf { border: 1px solid var(--linie); background: white; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.knopf:active { transform: translateY(1px); }
+.knopf.haupt { background: var(--akzent); border-color: var(--akzent); color: white; }
+.knopf.leise { background: transparent; }
+.knopf.klein { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+.knopf:disabled { opacity: .5; cursor: default; }
+
+.meldung { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #22201c; color: white; padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: var(--schatten); max-width: 90vw; }
+
+/* iPad hochkant und schmale Fenster: untereinander */
+@media (max-width: 900px) {
+  .flaeche { grid-template-columns: 1fr; grid-template-rows: minmax(200px, 38%) 1fr; }
+  .export { margin-left: 0; width: 100%; }
+  .export .haupt { flex: 1; }
+}
+@media (max-width: 600px) {
+  .kopf, .flaeche, .einstellungen { padding-left: 12px; padding-right: 12px; }
+  .status { display: none; }
+}
