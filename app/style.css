@@ -40,8 +40,9 @@ button { font: inherit; color: inherit; }
 .titel-klein { font-weight: 600; font-size: 13px; }
 .zahlen { color: var(--leise); font-size: 13px; margin-right: auto; font-variant-numeric: tabular-nums; }
 textarea {
-  flex: 1; border: 0; resize: none; padding: 16px 18px; background: transparent; outline: none;
-  font: 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+  flex: 1 1 auto; min-height: 140px; width: 100%; border: 0; resize: none; padding: 16px 18px; background: transparent; outline: none;
+  font: 16px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+  position: relative; z-index: 1; -webkit-user-select: text; user-select: text; touch-action: manipulation;
 }
 .hilfe { padding: 10px 14px; border-bottom: 1px solid var(--linie); font-size: 12.5px; color: var(--leise); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .hilfe code { background: #efebe2; border-radius: 6px; padding: 1px 6px; color: var(--text); }

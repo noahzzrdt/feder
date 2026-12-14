@@ -205,6 +205,23 @@ async function exportiere(art) {
 
 // ------------------------------------------------------------ Bedienung
 
+async function einfuegen() {
+  const text = $('text');
+  try {
+    const neu = await navigator.clipboard.readText();
+    if (!neu) { melde('Die Zwischenablage ist leer.'); return; }
+    const a = text.selectionStart ?? text.value.length;
+    const b = text.selectionEnd ?? text.value.length;
+    text.value = text.value.slice(0, a) + neu + text.value.slice(b);
+    text.selectionStart = text.selectionEnd = a + neu.length;
+    localStorage.setItem(SCHLUESSEL.text, text.value);
+    setzenJetzt();
+  } catch {
+    melde('Einfügen ging nicht. Finger lange ins Textfeld halten, dann "Einsetzen".');
+    text.focus();
+  }
+}
+
 let meldungTimer = null;
 function melde(text) {
   const m = $('meldung');
@@ -256,6 +273,12 @@ function binde() {
   const text = $('text');
   text.value = localStorage.getItem(SCHLUESSEL.text) ?? '';
   text.addEventListener('input', () => { localStorage.setItem(SCHLUESSEL.text, text.value); spaeter(); });
+
+  $('einfuegen').addEventListener('click', einfuegen);
+  $('text').closest('.editor').addEventListener('click', (e) => {
+    if (e.target.closest('button, a, label, input, code')) return;
+    if (e.target !== text) text.focus();
+  });
 
   $('zurueck').addEventListener('click', () => { seite = Math.max(0, seite - 1); zeigeSeite(); });
   $('vor').addEventListener('click', () => { seite = Math.min((ergebnis?.seiten.length ?? 1) - 1, seite + 1); zeigeSeite(); });

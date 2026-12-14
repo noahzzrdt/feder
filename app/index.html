@@ -28,6 +28,7 @@
       <div class="leiste-oben">
         <span class="titel-klein">Dein Text</span>
         <span class="zahlen" id="zahlen">0 Wörter</span>
+        <button class="knopf leise klein" id="einfuegen" type="button">Einfügen</button>
         <button class="knopf leise klein" id="hilfe-knopf" type="button" aria-expanded="false">Markup</button>
       </div>
       <div class="hilfe" id="hilfe" hidden>
@@ -36,7 +37,7 @@
         <code>[[Ergebnis]]</code> <code>~~verschrieben~~</code> <code>-&gt;</code> <code>=&gt;</code> <code>\cdot</code>
         <span>Leerzeile = eine Linie frei. Sternchen aus KI-Antworten werden ignoriert.</span>
       </div>
-      <textarea id="text" spellcheck="false" autocomplete="off"
+      <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="sentences" inputmode="text"
         placeholder="Text einfügen oder tippen. Die Seite rechts schreibt sofort mit."></textarea>
       <div class="warnung" id="fehlend" hidden></div>
     </section>

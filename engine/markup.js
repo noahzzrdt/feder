@@ -42,6 +42,10 @@ const ZEICHEN = {
   '–': { t: 'z', c: '-' },
   '—': { t: 'z', c: '-' },
   '’': { t: 'z', c: "'" },
+  '‘': { t: 'z', c: "'" },
+  '‚': { t: 'z', c: ',' },
+  '×': { t: 'z', c: 'x' },
+  '…': [{ t: 'z', c: '.' }, { t: 'z', c: '.' }, { t: 'z', c: '.' }],
   '²': { t: 'hoch', k: [{ t: 'z', c: '2' }] },
   '³': { t: 'hoch', k: [{ t: 'z', c: '3' }] },
 };
@@ -114,6 +118,11 @@ function parse(s, i, stop) {
     const ch = s[i];
     if (ch === '$' || ch === '{' || ch === '}') { i += 1; continue; }
     if (ch === ' ' || ch === '\t') out.push({ t: 'leer' });
+    else if (ch === '"') {
+      // gerade Anführungszeichen aus KI-Texten: deutsch unten auf, oben zu
+      const auf = !out.length || out[out.length - 1].t === 'leer' || '([{'.includes(out[out.length - 1].c ?? '');
+      out.push({ t: 'z', c: auf ? '„' : '“' });
+    } else if (Array.isArray(ZEICHEN[ch])) out.push(...ZEICHEN[ch]);
     else if (ZEICHEN[ch]) out.push(ZEICHEN[ch]);
     else out.push({ t: 'z', c: ch });
     i += 1;
