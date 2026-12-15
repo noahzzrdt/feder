@@ -7,6 +7,17 @@ import { BRETT, STANDARD_METRIK, pxZuEinheiten } from './editor-logik.js';
 // Nach dem ersten Pencil-Strich zählen Finger auf Zeichenflächen nicht mehr (Handballen)
 let stiftGesehen = false;
 
+// Farben kommen aus dem Stylesheet (--brett-*), damit der Dunkelmodus auch auf dem Brett gilt.
+// Wechselt das Gerät zwischen hell und dunkel, zeichnen sich alle offenen Bretter neu.
+const lebendeBretter = new Set();
+const dunkel = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+dunkel?.addEventListener?.('change', () => {
+  for (const b of lebendeBretter) {
+    if (b.verbunden()) b.planen();
+    else lebendeBretter.delete(b);
+  }
+});
+
 export function zeichenbrett(leinwand, {
   rahmen = BRETT,
   metrik = () => STANDARD_METRIK,
@@ -76,24 +87,27 @@ export function zeichenbrett(leinwand, {
     const { w, h } = flaeche;
     ctx.clearRect(0, 0, w, h);
     const m = { ...STANDARD_METRIK, ...(metrik() ?? {}) };
+    const css = getComputedStyle(leinwand);
+    const farbe = (name, ersatz) => css.getPropertyValue(name).trim() || ersatz;
 
     // Band zwischen Grundlinie und x-Höhe wie im Schreibheft
-    ctx.fillStyle = 'rgba(29, 58, 138, .05)';
+    ctx.fillStyle = farbe('--brett-band', 'rgba(29, 58, 138, .05)');
     ctx.fillRect(0, sy(-1), w, sy(0) - sy(-1));
-    linie(-m.oberlaenge, 'Oberlänge', { farbe: '#9aa6c2', strich: [6, 5] });
-    linie(-1, 'x-Höhe', { farbe: '#7f8fb8' });
-    linie(0, 'Grundlinie', { farbe: '#1d3a8a', breite: 1.5 });
-    linie(m.unterlaenge, 'Unterlänge', { farbe: '#9aa6c2', strich: [6, 5] });
+    const hilfslinie = farbe('--brett-linie', '#9aa6c2');
+    linie(-m.oberlaenge, 'Oberlänge', { farbe: hilfslinie, strich: [6, 5] });
+    linie(-1, 'x-Höhe', { farbe: farbe('--brett-xhoehe', '#7f8fb8') });
+    linie(0, 'Grundlinie', { farbe: farbe('--brett-grund', '#1d3a8a'), breite: 1.5 });
+    linie(m.unterlaenge, 'Unterlänge', { farbe: hilfslinie, strich: [6, 5] });
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(beschriften ? 2.5 : 1.8, dicke * t.skala);
     if (vorlage) {
-      ctx.strokeStyle = 'rgba(29, 58, 138, .2)';
+      ctx.strokeStyle = farbe('--brett-vorlage', 'rgba(29, 58, 138, .2)');
       const dx = rahmen.x0 + rahmen.breite / 2 - vorlage.b / 2;
       for (const p of vorlage.s) strichZeichnen(p, dx);
     }
-    ctx.strokeStyle = '#16161a';
+    ctx.strokeStyle = farbe('--brett-tinte', '#16161a');
     for (const p of striche) strichZeichnen(p);
   }
 
@@ -146,6 +160,7 @@ export function zeichenbrett(leinwand, {
   leinwand.addEventListener('contextmenu', (e) => e.preventDefault());
 
   new ResizeObserver(groesseAnpassen).observe(leinwand);
+  lebendeBretter.add({ verbunden: () => leinwand.isConnected, planen });
 
   return {
     get striche() { return striche; },

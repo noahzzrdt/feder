@@ -50,10 +50,7 @@ export function zeichenEditor({ holeSchrift, setzeSchrift, melde }) {
     const fehlend = fehlendeZeichen(schrift);
     const n = Object.keys(schrift?.zeichen ?? {}).length;
     const v = Object.values(schrift?.zeichen ?? {}).reduce((s, x) => s + x.length, 0);
-    $('zeichen-info').textContent = (n ? `${n} Zeichen mit ${v} Varianten. ` : 'Noch keine Handschrift. ')
-      + (fehlend.length
-        ? `${fehlend.length} ${fehlend.length === 1 ? 'Zeichen fehlt' : 'Zeichen fehlen'}, orange markiert. Tippe ein Zeichen an, um es zu zeichnen.`
-        : 'Alle Zeichen sind da. Tippe ein Zeichen an, um Varianten zu ergänzen.');
+    $('zeichen-info').textContent = [`${n} Zeichen`, `${v} Varianten`, fehlend.length ? `${fehlend.length} fehlen` : 'alle da'].join(' · ');
     $('raster').innerHTML = gruppen.map((g) => {
       const da = g.zeichen.filter((c) => anzahlVarianten(schrift, c)).length;
       return `<section class="zeichen-gruppe"><h2>${esc(g.name)} <span>${da} von ${g.zeichen.length}</span></h2>`
@@ -125,7 +122,7 @@ export function zeichenEditor({ holeSchrift, setzeSchrift, melde }) {
     $('variante-speichern').disabled = leer || voll;
     $('platz-hinweis').textContent = voll
       ? `Höchstens ${MAX_VARIANTEN} Varianten. Lösch eine, um Platz zu machen.`
-      : 'Kleinbuchstaben zwischen Grundlinie und x-Höhe, Großbuchstaben bis zur Oberlänge.';
+      : '';
   }
 
   function speichern() {

@@ -89,12 +89,29 @@ function zeigeStatus() {
   document.body.classList.toggle('ohne-schrift', !schrift);
   document.body.classList.toggle('gesperrt', !freigegeben());
   if (!schrift) {
-    $('status').textContent = 'Keine Handschrift geladen';
+    $('status').textContent = 'Noch keine Handschrift';
     return;
   }
   const n = Object.keys(schrift.zeichen).length;
   const v = Object.values(schrift.zeichen).reduce((s, x) => s + x.length, 0);
-  $('status').textContent = `${schrift.name || 'Handschrift'} · ${n} Zeichen · ${v} Varianten`;
+  $('status').textContent = schrift.name || 'Meine Handschrift';
+  $('sichern').title = `${schrift.name || 'Handschrift'} als Datei sichern (${n} Zeichen, ${v} Varianten)`;
+}
+
+// Beim ersten Laden schreibt sich das Logo in der eigenen Handschrift, Strich für Strich
+let markeGeschrieben = false;
+function markeSchreiben() {
+  if (markeGeschrieben) return;
+  markeGeschrieben = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('marke').querySelectorAll('path').forEach((p, i) => {
+    const l = p.getTotalLength();
+    if (!l || !p.animate) return;
+    p.style.strokeDasharray = `${l}`;
+    p.animate([{ strokeDashoffset: l }, { strokeDashoffset: 0 }], {
+      duration: Math.min(520, 160 + l * 6), delay: 150 + i * 90, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards',
+    });
+  });
 }
 
 function zeichneMarke() {
@@ -110,8 +127,9 @@ function zeichneMarke() {
       y0 = Math.min(y0, s.p[i + 1]); y1 = Math.max(y1, s.p[i + 1]);
     }
     const pad = 3;
-    const pfade = st.map((s) => `<path d="${strichPfad(s.p)}" stroke="#22201c" stroke-width="${s.w * 1.4}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    const pfade = st.map((s) => `<path d="${strichPfad(s.p)}" stroke="currentColor" stroke-width="${s.w * 1.4}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
     $('marke').innerHTML = `<svg viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" role="img" aria-label="Feder">${pfade}</svg>`;
+    markeSchreiben();
   } catch { /* Marke bleibt Text */ }
 }
 
@@ -295,7 +313,7 @@ function zeigeAnsicht(name) {
   if (ansicht === 'vorlage') vorlage.zeigen();
   if (ansicht === 'schreiben') {
     const stand = vorlage.zwischenstand();
-    $('start-vorlage').textContent = stand ? `Vorlage weiter ausfüllen (${stand})` : 'Eigene Handschrift anlegen';
+    $('start-vorlage').textContent = stand ? `Weiter ausfüllen · ${stand}` : 'Handschrift anlegen';
   }
   if (ansichtAusAdresse() !== ansicht) {
     history.replaceState(null, '', ansicht === 'schreiben' ? location.pathname + location.search : `#${ansicht}`);
@@ -323,11 +341,15 @@ async function pinEingegeben(e) {
       fehlerText.hidden = true;
       zeigeStatus();
       zeigeAnsicht('schreiben');
-      melde('Freigeschaltet. Leg jetzt deine Handschrift an.');
+      melde('Freigeschaltet.');
     } else {
       fehlversuche += 1;
       if (fehlversuche >= 5) { pauseBis = Date.now() + 30000; fehlversuche = 0; }
       zeigeFehler('Die PIN stimmt nicht.');
+      const feldRahmen = feld.closest('.pin-feld');
+      feldRahmen.classList.remove('falsch');
+      void feldRahmen.offsetWidth;
+      feldRahmen.classList.add('falsch');
       feld.select();
     }
   } catch (err) {

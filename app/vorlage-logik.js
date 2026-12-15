@@ -15,25 +15,25 @@ export const KAESTCHEN_RAHMEN = { x0: -0.35, y0: -2.55, breite: 2.9, hoehe: 3.7 
 export const BOEGEN = [
   {
     name: 'Kleinbuchstaben', pflicht: true, zeichen: [...'abcdefghijklmnopqrstuvwxyz'],
-    hinweis: 'Schreib so, wie du sonst schreibst. Kleinbuchstaben sitzen auf der Grundlinie und reichen bis zur x-Höhe, b, d, h, k, l und t nach oben, g, j, p, q und y nach unten.',
+    hinweis: 'Schreib wie immer. Ein Kästchen reicht, drei wirken natürlicher.',
   },
   {
     name: 'Großbuchstaben', pflicht: true, zeichen: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
-    hinweis: 'Großbuchstaben reichen von der Grundlinie bis zur oberen gestrichelten Linie.',
+    hinweis: 'Bis zur oberen gestrichelten Linie.',
   },
   {
     name: 'Ziffern, Umlaute und ß', pflicht: true, zeichen: [...'0123456789äöüÄÖÜß'],
-    hinweis: 'Ziffern so hoch wie Großbuchstaben. Bei ä, ö und ü gehören die Punkte ins selbe Kästchen.',
+    hinweis: 'Ziffern so hoch wie Großbuchstaben.',
   },
   {
     name: 'Satzzeichen', pflicht: true, zeichen: ['.', ',', ':', ';', '!', '?', '-', '(', ')', '„', '“', "'"],
-    hinweis: 'Satzzeichen an die Stelle, an der sie im Text stehen: Punkt und Komma auf die Grundlinie, Anführungszeichen unten auf und oben zu.',
+    hinweis: 'Punkt und Komma sitzen auf der Grundlinie.',
   },
   {
     name: 'Rechen- und Sonderzeichen', pflicht: false,
     zeichen: ['+', '=', '<', '>', '≤', '≥', '≠', '≈', '±', '*', '/', '%', '°', '€', '$', '§', '&', '#', '@',
       '[', ']', '{', '}', '\\', '|', '√', '^', '_', '~', '`', '"', 'µ'],
-    hinweis: 'Freiwillig. Lohnt sich für Mathe und Sonderfälle. Was hier fehlt, kannst du später unter Zeichen nachtragen.',
+    hinweis: 'Freiwillig. Du kannst diesen Bogen überspringen.',
   },
 ];
 

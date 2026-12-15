@@ -67,8 +67,9 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
   function kopfFuerMessung() {
     const lang = (xs) => xs.reduce((a, b) => (b.length > a.length ? b : a), '');
     $('vorlage-bogen').textContent = `${lang(BOEGEN.map((b) => b.name))} (freiwillig)`;
-    $('vorlage-seite').textContent = 'Bogen 5 von 5 · Seite 99 von 99';
-    $('vorlage-hinweis').textContent = `${lang(BOEGEN.map((b) => b.hinweis))} Ein Kästchen pro Zeichen reicht, drei machen deine Schrift lebendiger.`;
+    $('vorlage-nummer').textContent = '05';
+    $('vorlage-seite').textContent = 'Seite 9 von 9';
+    $('vorlage-hinweis').textContent = lang(BOEGEN.map((b) => b.hinweis));
   }
 
   function aufteilen() {
@@ -84,8 +85,10 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     const s = seiten[seite];
     const bogen = BOEGEN[s.bogen];
     $('vorlage-bogen').textContent = bogen.pflicht ? bogen.name : `${bogen.name} (freiwillig)`;
-    $('vorlage-seite').textContent = `Bogen ${s.bogen + 1} von ${BOEGEN.length} · Seite ${seite + 1} von ${seiten.length}`;
-    $('vorlage-hinweis').textContent = `${bogen.hinweis} Ein Kästchen pro Zeichen reicht, drei machen deine Schrift lebendiger.`;
+    const imBogen = seiten.filter((x) => x.bogen === s.bogen);
+    $('vorlage-nummer').textContent = String(s.bogen + 1).padStart(2, '0');
+    $('vorlage-seite').textContent = `Seite ${imBogen.indexOf(s) + 1} von ${imBogen.length}`;
+    $('vorlage-hinweis').textContent = bogen.hinweis;
 
     const raster = $('vorlage-raster');
     raster.style.setProperty('--spalten', masse.spalten);
@@ -162,7 +165,7 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
       const p = $('probe-fehlend');
       p.hidden = !f.length && !fehlend.length;
       p.textContent = f.length
-        ? `Noch nicht ausgefüllt: ${f.join(' ')}. Diese Zeichen erscheinen orange. Du kannst sie jetzt nachtragen oder später unter Zeichen.`
+        ? `Fehlt noch: ${f.join(' ')}. Lässt sich später unter Zeichen ergänzen.`
         : '';
       $('probe-fertig').disabled = entwurfIstLeer(entwurf);
     }
