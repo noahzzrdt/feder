@@ -1,0 +1,158 @@
+// Zeichenfläche für Apple Pencil, Finger und Maus über Pointer Events.
+// Zeigt Hilfslinien, auf Wunsch eine blasse Vorlage, und hält die Striche in x-Höhen.
+// Genutzt vom Zeichen-Editor (ein großes Brett) und von der Vorlage (viele kleine Kästchen).
+
+import { BRETT, STANDARD_METRIK, pxZuEinheiten } from './editor-logik.js';
+
+// Nach dem ersten Pencil-Strich zählen Finger auf Zeichenflächen nicht mehr (Handballen)
+let stiftGesehen = false;
+
+export function zeichenbrett(leinwand, {
+  rahmen = BRETT,
+  metrik = () => STANDARD_METRIK,
+  beschriften = true,
+  dicke = 0.05,
+  nachStrich = () => {},
+} = {}) {
+  const ctx = leinwand.getContext('2d');
+  let striche = [];
+  let vorlage = null;
+  let aktiv = null;
+  let rect = null;
+  let geplant = false;
+  let t = { skala: 100, ox: 0, oy: 0 };
+  let flaeche = { w: 0, h: 0 };
+
+  const sx = (x) => (x - rahmen.x0) * t.skala + t.ox;
+  const sy = (y) => (y - rahmen.y0) * t.skala + t.oy;
+
+  function groesseAnpassen() {
+    const r = leinwand.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    leinwand.width = Math.round(r.width * dpr);
+    leinwand.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    flaeche = { w: r.width, h: r.height };
+    const skala = Math.min(r.width / rahmen.breite, r.height / rahmen.hoehe);
+    t = { skala, ox: (r.width - rahmen.breite * skala) / 2, oy: (r.height - rahmen.hoehe * skala) / 2 };
+    zeichnen();
+  }
+
+  function linie(y, text, { farbe, breite = 1, strich = [] }) {
+    const py = Math.round(sy(y)) + 0.5;
+    ctx.save();
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = breite;
+    ctx.setLineDash(strich);
+    ctx.beginPath();
+    ctx.moveTo(0, py);
+    ctx.lineTo(flaeche.w, py);
+    ctx.stroke();
+    if (beschriften) {
+      ctx.fillStyle = farbe;
+      ctx.font = '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(text, 10, py - 5);
+    }
+    ctx.restore();
+  }
+
+  function strichZeichnen(p, dx = 0) {
+    const n = p.length / 2;
+    if (!n) return;
+    ctx.beginPath();
+    ctx.moveTo(sx(p[0] + dx), sy(p[1]));
+    if (n === 1) ctx.lineTo(sx(p[0] + dx) + 0.01, sy(p[1]));
+    for (let i = 2; i < p.length - 2; i += 2) {
+      const mx = (p[i] + p[i + 2]) / 2, my = (p[i + 1] + p[i + 3]) / 2;
+      ctx.quadraticCurveTo(sx(p[i] + dx), sy(p[i + 1]), sx(mx + dx), sy(my));
+    }
+    if (n >= 2) ctx.lineTo(sx(p[p.length - 2] + dx), sy(p[p.length - 1]));
+    ctx.stroke();
+  }
+
+  function zeichnen() {
+    if (!flaeche.w) return;
+    const { w, h } = flaeche;
+    ctx.clearRect(0, 0, w, h);
+    const m = { ...STANDARD_METRIK, ...(metrik() ?? {}) };
+
+    // Band zwischen Grundlinie und x-Höhe wie im Schreibheft
+    ctx.fillStyle = 'rgba(29, 58, 138, .05)';
+    ctx.fillRect(0, sy(-1), w, sy(0) - sy(-1));
+    linie(-m.oberlaenge, 'Oberlänge', { farbe: '#9aa6c2', strich: [6, 5] });
+    linie(-1, 'x-Höhe', { farbe: '#7f8fb8' });
+    linie(0, 'Grundlinie', { farbe: '#1d3a8a', breite: 1.5 });
+    linie(m.unterlaenge, 'Unterlänge', { farbe: '#9aa6c2', strich: [6, 5] });
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(beschriften ? 2.5 : 1.8, dicke * t.skala);
+    if (vorlage) {
+      ctx.strokeStyle = 'rgba(29, 58, 138, .2)';
+      const dx = rahmen.x0 + rahmen.breite / 2 - vorlage.b / 2;
+      for (const p of vorlage.s) strichZeichnen(p, dx);
+    }
+    ctx.strokeStyle = '#16161a';
+    for (const p of striche) strichZeichnen(p);
+  }
+
+  function planen() {
+    if (geplant) return;
+    geplant = true;
+    requestAnimationFrame(() => { geplant = false; zeichnen(); });
+  }
+
+  function punktDazu(e) {
+    const p = striche[striche.length - 1];
+    const [x, y] = pxZuEinheiten([e.clientX - rect.left - t.ox, e.clientY - rect.top - t.oy], t.skala, rahmen);
+    if (p.length) {
+      const dx = (x - p[p.length - 2]) * t.skala, dy = (y - p[p.length - 1]) * t.skala;
+      if (dx * dx + dy * dy < 0.8) return;
+    }
+    p.push(x, y);
+  }
+
+  leinwand.addEventListener('pointerdown', (e) => {
+    if (aktiv != null) return;
+    if (e.pointerType === 'pen') stiftGesehen = true;
+    else if (e.pointerType === 'touch' && stiftGesehen) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { leinwand.setPointerCapture(e.pointerId); } catch { /* ohne Capture geht es auch */ }
+    aktiv = e.pointerId;
+    rect = leinwand.getBoundingClientRect();
+    striche.push([]);
+    punktDazu(e);
+    planen();
+  });
+
+  leinwand.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== aktiv) return;
+    e.preventDefault();
+    const folge = e.getCoalescedEvents?.() ?? [];
+    for (const f of folge.length ? folge : [e]) punktDazu(f);
+    planen();
+  });
+
+  const ende = (e) => {
+    if (e.pointerId !== aktiv) return;
+    aktiv = null;
+    planen();
+    nachStrich(striche);
+  };
+  leinwand.addEventListener('pointerup', ende);
+  leinwand.addEventListener('pointercancel', ende);
+  leinwand.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  new ResizeObserver(groesseAnpassen).observe(leinwand);
+
+  return {
+    get striche() { return striche; },
+    setzeStriche(s) { striche = (s ?? []).map((p) => p.slice()); planen(); },
+    setzeVorlage(v) { vorlage = v ?? null; planen(); },
+    rueckgaengig() { striche.pop(); planen(); },
+    leeren() { striche = []; planen(); },
+    groesseAnpassen,
+  };
+}

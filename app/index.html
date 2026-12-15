@@ -11,13 +11,18 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-ansicht="schreiben">
   <header class="kopf">
     <div class="marke" id="marke" aria-label="Feder">Feder</div>
+    <div class="segment ansicht" id="ansicht" role="tablist" aria-label="Ansicht">
+      <button type="button" role="tab" data-ansicht="schreiben" aria-selected="true">Schreiben</button>
+      <button type="button" role="tab" data-ansicht="zeichen" aria-selected="false">Zeichen</button>
+    </div>
     <div class="kopf-rechts">
       <span class="status" id="status">Handschrift wird geladen …</span>
-      <label class="knopf leise" for="datei-handschrift">Handschrift laden</label>
+      <label class="knopf leise" for="datei-handschrift"><span class="lang">Handschrift </span>laden</label>
       <input type="file" id="datei-handschrift" accept=".json,application/json" hidden>
+      <button class="knopf leise" id="sichern" type="button" title="handschrift.json speichern, etwa um sie auf dem iPad zu laden"><span class="lang">Handschrift </span>sichern</button>
     </div>
   </header>
 
@@ -33,7 +38,8 @@
         <code># Titel</code> <code>## Untertitel</code> <code>- Punkt</code> <code>a) Teilaufgabe</code>
         <code>x^2</code> <code>x_{1}</code> <code>\frac{1}{2}</code> <code>\sqrt{x}</code>
         <code>[[Ergebnis]]</code> <code>~~verschrieben~~</code> <code>-&gt;</code> <code>=&gt;</code> <code>\cdot</code>
-        <span>Leerzeile = eine Linie frei. Sternchen aus KI-Antworten werden ignoriert.</span>
+        <code>\$</code> <code>\_</code> <code>\{</code> <code>\}</code> <code>\#</code>
+        <span>Leerzeile = eine Linie frei. Sternchen aus KI-Antworten werden ignoriert. Mit Backslash davor schreibt Feder $ _ { } # als Zeichen.</span>
       </div>
       <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="sentences" inputmode="text"
         placeholder="Text einfügen oder tippen. Die Seite rechts schreibt sofort mit."></textarea>
@@ -52,6 +58,80 @@
       </div>
       <div class="blatt-rahmen">
         <div class="blatt" id="blatt"></div>
+      </div>
+    </section>
+  </main>
+
+  <main class="start" aria-label="Willkommen">
+    <div class="start-karte">
+      <h1>Dein Text in deiner Handschrift</h1>
+      <p>Feder schreibt getippten Text in deiner eigenen Handschrift und macht daraus eine GoodNotes-Datei, ein PDF oder ein Bild. Alles bleibt auf deinem Gerät, nichts wird hochgeladen.</p>
+      <ol class="start-schritte">
+        <li><strong>Handschrift anlegen.</strong> Jedes Zeichen einmal mit dem Apple Pencil in die Vorlage schreiben, das dauert etwa zehn Minuten.</li>
+        <li><strong>Text einfügen.</strong> Feder setzt ihn sofort in deiner Schrift.</li>
+        <li><strong>Exportieren.</strong> An GoodNotes, als PDF oder als PNG.</li>
+      </ol>
+      <form class="start-pin" id="start-pin" autocomplete="off">
+        <label for="pin-eingabe">Feder ist nur für Freunde. Gib die PIN ein, die du bekommen hast.</label>
+        <div class="pin-zeile">
+          <input id="pin-eingabe" type="password" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="PIN">
+          <button class="knopf haupt gross" id="pin-knopf" type="submit">Freischalten</button>
+        </div>
+        <p class="pin-fehler" id="pin-fehler" role="alert" hidden></p>
+      </form>
+      <div class="start-knoepfe">
+        <button class="knopf haupt gross" id="start-vorlage" type="button">Eigene Handschrift anlegen</button>
+        <label class="knopf gross" for="datei-handschrift">Ich habe schon eine Datei</label>
+      </div>
+      <p class="start-klein">Eine gesicherte Handschrift ist die Datei handschrift.json, zum Beispiel aus der Dateien-App.</p>
+    </div>
+  </main>
+
+  <main class="zeichen-ansicht" id="zeichen-ansicht" aria-label="Zeichen">
+    <div class="zeichen-kopf">
+      <p class="zeichen-info" id="zeichen-info"></p>
+      <button class="knopf leise klein" id="zur-vorlage" type="button">Neue Handschrift mit Vorlage</button>
+    </div>
+    <div id="raster"></div>
+  </main>
+
+  <main class="vorlage-ansicht" id="vorlage" data-schritt="ausfuellen" aria-label="Handschrift anlegen">
+    <div class="vorlage-ausfuellen">
+      <div class="vorlage-leiste">
+        <div class="vorlage-titel"><strong id="vorlage-bogen"></strong><span id="vorlage-seite"></span></div>
+        <div class="vorlage-fortschritt">
+          <span id="vorlage-zahl"></span>
+          <div class="balken" aria-hidden="true"><div id="vorlage-balken"></div></div>
+        </div>
+        <div class="vorlage-knoepfe">
+          <button class="knopf leise klein" id="vorlage-spaeter" type="button">Später weiter</button>
+          <button class="knopf" id="vorlage-rueckgaengig" type="button" title="Letzten Strich entfernen (⌘Z)">Rückgängig</button>
+          <button class="knopf" id="vorlage-zurueck" type="button">Zurück</button>
+          <button class="knopf haupt" id="vorlage-weiter" type="button">Weiter</button>
+        </div>
+      </div>
+      <p class="vorlage-hinweis" id="vorlage-hinweis"></p>
+      <div class="vorlage-raster" id="vorlage-raster"></div>
+    </div>
+
+    <section class="vorlage-probe" aria-label="Probe">
+      <h2>So sieht deine Handschrift aus</h2>
+      <div class="probe-blatt" id="probe-blatt"></div>
+      <p class="probe-fehlend" id="probe-fehlend" hidden></p>
+      <label class="probe-name"><span>Name der Handschrift</span>
+        <input id="vorlage-name" type="text" maxlength="40" value="Meine Handschrift" autocomplete="off"></label>
+      <div class="probe-knoepfe">
+        <button class="knopf" id="probe-zurueck" type="button">Zurück zur Vorlage</button>
+        <button class="knopf haupt" id="probe-fertig" type="button">Handschrift übernehmen</button>
+      </div>
+    </section>
+
+    <section class="vorlage-fertig" aria-label="Fertig">
+      <h2>Geschafft</h2>
+      <p>Deine Handschrift ist in diesem Browser gespeichert. Safari löscht aber Daten von Websites, die du sieben Tage lang nicht öffnest. Sichere sie deshalb jetzt einmal als Datei, zum Beispiel in der Dateien-App. Mit „Handschrift laden“ holst du sie jederzeit zurück, auch auf einem anderen Gerät.</p>
+      <div class="probe-knoepfe">
+        <button class="knopf" id="fertig-sichern" type="button">Als Datei sichern</button>
+        <button class="knopf haupt" id="fertig-schreiben" type="button">Jetzt schreiben</button>
       </div>
     </section>
   </main>
@@ -91,6 +171,26 @@
       <button class="knopf haupt" id="goodnotes" type="button">An GoodNotes</button>
     </div>
   </footer>
+
+  <div class="platz-huelle" id="platz" hidden>
+    <div class="platz" id="platz-fenster" role="dialog" aria-modal="true" aria-labelledby="platz-zeichen" tabindex="-1">
+      <div class="platz-kopf">
+        <button class="rund" id="platz-zurueck" type="button" aria-label="Vorheriges Zeichen">‹</button>
+        <div class="platz-zeichen" id="platz-zeichen"></div>
+        <button class="rund" id="platz-vor" type="button" aria-label="Nächstes Zeichen">›</button>
+        <div class="platz-titel"><span id="platz-gruppe"></span><span id="platz-anzahl"></span></div>
+        <button class="knopf klein" id="platz-schliessen" type="button">Fertig</button>
+      </div>
+      <div class="brett"><canvas id="brett-flaeche" aria-label="Zeichenfläche"></canvas></div>
+      <div class="platz-werkzeuge">
+        <span class="platz-hinweis" id="platz-hinweis"></span>
+        <button class="knopf" id="strich-zurueck" type="button" title="Letzten Strich entfernen (⌘Z)">Rückgängig</button>
+        <button class="knopf" id="brett-leeren" type="button">Leeren</button>
+        <button class="knopf haupt" id="variante-speichern" type="button" title="Als neue Variante speichern (Enter)">Variante speichern</button>
+      </div>
+      <div class="varianten" id="varianten"></div>
+    </div>
+  </div>
 
   <div class="meldung" id="meldung" role="status" aria-live="polite" hidden></div>
 

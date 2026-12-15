@@ -1,6 +1,7 @@
 // Text zu Absätzen und Bausteinen. Markup wie im Studienzeit-Skill:
 //   # Titel   ## Untertitel   - Punkt   a) Nummer   Leerzeile
 //   x^2  x^{n+1}  a_{1}  \frac{a}{b}  \sqrt{x}  [[Ergebnis]]  ~~falsch~~  ->  =>  \cdot  $...$
+//   \$ \_ \{ \} \# \% \& \" schreiben das Zeichen selbst
 
 const MAKROS = {
   '\\rightarrow': { t: 'sym', name: 'pfeil' },
@@ -27,6 +28,17 @@ const MAKROS = {
   '\\,': { t: 'leer', schmal: true },
   '\\;': { t: 'leer', schmal: true },
   '\\!': null,
+  '\\mu': { t: 'z', c: 'µ' },
+  // Sonderzeichen wörtlich, die das Markup sonst schluckt oder umdeutet
+  '\\$': { t: 'z', c: '$' },
+  '\\{': { t: 'z', c: '{' },
+  '\\}': { t: 'z', c: '}' },
+  '\\_': { t: 'z', c: '_' },
+  '\\#': { t: 'z', c: '#' },
+  '\\%': { t: 'z', c: '%' },
+  '\\&': { t: 'z', c: '&' },
+  '\\"': { t: 'z', c: '"' },
+  '\\backslash': { t: 'z', c: '\\' },
 };
 const MAKRO_NAMEN = Object.keys(MAKROS).sort((a, b) => b.length - a.length);
 
@@ -45,6 +57,7 @@ const ZEICHEN = {
   '‘': { t: 'z', c: "'" },
   '‚': { t: 'z', c: ',' },
   '×': { t: 'z', c: 'x' },
+  'μ': { t: 'z', c: 'µ' },
   '…': [{ t: 'z', c: '.' }, { t: 'z', c: '.' }, { t: 'z', c: '.' }],
   '²': { t: 'hoch', k: [{ t: 'z', c: '2' }] },
   '³': { t: 'hoch', k: [{ t: 'z', c: '3' }] },

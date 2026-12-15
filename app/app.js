@@ -1,9 +1,12 @@
 // Feder: Oberfläche. Alles läuft im Browser, Text und Handschrift bleiben auf dem Gerät.
 
 import { setzen, seiteAlsSvg, seitenAlsPdf, seitenAlsGoodnotesAsync, strichPfad } from '../engine/index.js';
+import { zeichenEditor } from './editor.js';
+import { vorlageAnsicht } from './vorlage.js';
+import { PIN, pinPruefen } from './freigabe.js';
 
 const $ = (id) => document.getElementById(id);
-const SCHLUESSEL = { text: 'feder.text', einst: 'feder.einstellungen', schrift: 'feder.handschrift' };
+const SCHLUESSEL = { text: 'feder.text', einst: 'feder.einstellungen', schrift: 'feder.handschrift', freigabe: 'feder.freigabe' };
 const neuerSeed = () => Math.random().toString(36).slice(2, 8);
 
 const einst = {
@@ -14,6 +17,8 @@ let schrift = null;
 let ergebnis = null;
 let seite = 0;
 let fehler = null;
+let editor = null;
+let vorlage = null;
 
 // ------------------------------------------------------------ Handschrift
 
@@ -35,7 +40,31 @@ async function handschriftLaden() {
 }
 
 function speichereHandschrift(json) {
-  try { localStorage.setItem(SCHLUESSEL.schrift, JSON.stringify(json)); } catch { /* zu groß, bleibt im Speicher */ }
+  try {
+    localStorage.setItem(SCHLUESSEL.schrift, JSON.stringify(json));
+    return true;
+  } catch {
+    return false; // zu groß, bleibt im Speicher
+  }
+}
+
+// Neue Handschrift aus dem Zeichen-Editor: sofort speichern und in der Vorschau wirksam
+function setzeSchrift(neu) {
+  schrift = neu;
+  if (!speichereHandschrift(neu)) melde('Der Speicher des Browsers ist voll. Sichere die Handschrift als Datei, sonst ist die Änderung beim nächsten Laden weg.');
+  zeigeStatus();
+  zeichneMarke();
+  setzenJetzt();
+}
+
+async function handschriftSichern() {
+  if (!schrift) { melde('Noch keine Handschrift zum Sichern.'); return; }
+  const datei = new File([JSON.stringify(schrift)], 'handschrift.json', { type: 'application/json' });
+  try {
+    await teilen([datei]);
+  } catch (e) {
+    melde(`Sichern hat nicht geklappt: ${e.message}`);
+  }
 }
 
 function pruefeHandschrift(json) {
@@ -45,7 +74,20 @@ function pruefeHandschrift(json) {
   return json;
 }
 
+// Handschrift aus der Vorlage übernehmen; eine vorhandene wird nur nach Rückfrage ersetzt
+function uebernehmen(neu) {
+  if (schrift && !confirm(`Das ersetzt deine bisherige Handschrift „${schrift.name || 'Handschrift'}“. Hast du sie als Datei gesichert? Mit OK geht es weiter.`)) return false;
+  setzeSchrift(neu);
+  editor.aktualisieren();
+  return true;
+}
+
+// Freigeschaltet ist, wer die PIN eingegeben hat oder schon eine Handschrift hat
+const freigegeben = () => !!schrift || localStorage.getItem(SCHLUESSEL.freigabe) === PIN.hash;
+
 function zeigeStatus() {
+  document.body.classList.toggle('ohne-schrift', !schrift);
+  document.body.classList.toggle('gesperrt', !freigegeben());
   if (!schrift) {
     $('status').textContent = 'Keine Handschrift geladen';
     return;
@@ -56,9 +98,11 @@ function zeigeStatus() {
 }
 
 function zeichneMarke() {
+  $('marke').textContent = 'Feder';
   if (!schrift) return;
   try {
-    const { seiten } = setzen('Feder', schrift, { papier: 'blanko', seed: 'marke', rand: false, groesse: 2.2 });
+    const { seiten, fehlend } = setzen('Feder', schrift, { papier: 'blanko', seed: 'marke', rand: false, groesse: 2.2 });
+    if (fehlend.length) return;
     const st = seiten[0].striche;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const s of st) for (let i = 0; i < s.p.length; i += 2) {
@@ -223,12 +267,74 @@ async function einfuegen() {
 }
 
 let meldungTimer = null;
-function melde(text) {
+// aktion: { text, beiKlick } für einen Knopf in der Meldung, etwa "Rückgängig"
+function melde(text, aktion) {
   const m = $('meldung');
-  m.textContent = text;
+  m.replaceChildren(document.createTextNode(text));
+  if (aktion) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'meldung-aktion';
+    b.textContent = aktion.text;
+    b.addEventListener('click', () => { m.hidden = true; aktion.beiKlick(); });
+    m.append(b);
+  }
   m.hidden = false;
   clearTimeout(meldungTimer);
-  meldungTimer = setTimeout(() => { m.hidden = true; }, 3200);
+  meldungTimer = setTimeout(() => { m.hidden = true; }, aktion ? 8000 : 3200);
+}
+
+const ANSICHTEN = ['schreiben', 'zeichen', 'vorlage'];
+const ansichtAusAdresse = () => (ANSICHTEN.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'schreiben');
+
+function zeigeAnsicht(name) {
+  const ansicht = ANSICHTEN.includes(name) && freigegeben() ? name : 'schreiben';
+  document.body.dataset.ansicht = ansicht;
+  for (const b of $('ansicht').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.ansicht === ansicht));
+  if (ansicht === 'zeichen') editor.zeigen();
+  if (ansicht === 'vorlage') vorlage.zeigen();
+  if (ansicht === 'schreiben') {
+    const stand = vorlage.zwischenstand();
+    $('start-vorlage').textContent = stand ? `Vorlage weiter ausfüllen (${stand})` : 'Eigene Handschrift anlegen';
+  }
+  if (ansichtAusAdresse() !== ansicht) {
+    history.replaceState(null, '', ansicht === 'schreiben' ? location.pathname + location.search : `#${ansicht}`);
+  }
+}
+
+// PIN prüfen; nach fünf falschen Versuchen eine halbe Minute Pause
+let fehlversuche = 0;
+let pauseBis = 0;
+async function pinEingegeben(e) {
+  e.preventDefault();
+  const feld = $('pin-eingabe');
+  const fehlerText = $('pin-fehler');
+  const zeigeFehler = (t) => { fehlerText.textContent = t; fehlerText.hidden = false; };
+  if (Date.now() < pauseBis) {
+    zeigeFehler(`Zu viele Versuche. Warte noch ${Math.ceil((pauseBis - Date.now()) / 1000)} Sekunden.`);
+    return;
+  }
+  $('pin-knopf').disabled = true;
+  try {
+    if (await pinPruefen(feld.value)) {
+      localStorage.setItem(SCHLUESSEL.freigabe, PIN.hash);
+      fehlversuche = 0;
+      feld.value = '';
+      fehlerText.hidden = true;
+      zeigeStatus();
+      zeigeAnsicht('schreiben');
+      melde('Freigeschaltet. Leg jetzt deine Handschrift an.');
+    } else {
+      fehlversuche += 1;
+      if (fehlversuche >= 5) { pauseBis = Date.now() + 30000; fehlversuche = 0; }
+      zeigeFehler('Die PIN stimmt nicht.');
+      feld.select();
+    }
+  } catch (err) {
+    zeigeFehler(err.message);
+  } finally {
+    $('pin-knopf').disabled = false;
+  }
 }
 
 function speichereEinst() {
@@ -290,15 +396,25 @@ function binde() {
   });
   for (const art of ['png', 'pdf', 'goodnotes']) $(art).addEventListener('click', () => exportiere(art));
 
+  $('ansicht').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) zeigeAnsicht(b.dataset.ansicht);
+  });
+  window.addEventListener('hashchange', () => zeigeAnsicht(ansichtAusAdresse()));
+  $('sichern').addEventListener('click', handschriftSichern);
+  editor = zeichenEditor({ holeSchrift: () => schrift, setzeSchrift, melde });
+  vorlage = vorlageAnsicht({ uebernehmen, sichern: handschriftSichern, melde, zeige: zeigeAnsicht });
+  $('start-vorlage').addEventListener('click', () => zeigeAnsicht('vorlage'));
+  $('start-pin').addEventListener('submit', pinEingegeben);
+  $('zur-vorlage').addEventListener('click', () => zeigeAnsicht('vorlage'));
+
   $('datei-handschrift').addEventListener('change', async (e) => {
     const datei = e.target.files?.[0];
-    if (!datei) return;
+    if (!datei || !freigegeben()) return;
     try {
-      schrift = pruefeHandschrift(JSON.parse(await datei.text()));
-      speichereHandschrift(schrift);
-      zeigeStatus();
-      zeichneMarke();
-      setzenJetzt();
+      setzeSchrift(pruefeHandschrift(JSON.parse(await datei.text())));
+      editor.aktualisieren();
+      if (document.body.dataset.ansicht === 'vorlage') zeigeAnsicht('schreiben');
       melde('Handschrift geladen');
     } catch (err) {
       melde(err.message);
@@ -313,7 +429,7 @@ async function start() {
   zeigeStatus();
   zeichneMarke();
   setzenJetzt();
-  if (!schrift) melde('Lade zuerst deine Handschrift (handschrift.json).');
+  zeigeAnsicht(ansichtAusAdresse());
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
