@@ -98,6 +98,36 @@ function zeigeStatus() {
   $('sichern').title = `${schrift.name || 'Handschrift'} als Datei sichern (${n} Zeichen, ${v} Varianten)`;
 }
 
+// Startseite: "Du tippst." tippt sich mit menschlichem Rhythmus, danach erscheint der Rest (style.css).
+// Ohne Startseite oder bei "Bewegung reduzieren" steht alles sofort da.
+function heldZeigen() {
+  const held = document.querySelector('.held');
+  const ziel = $('getippt');
+  const text = 'Du tippst.';
+  const sichtbar = document.body.classList.contains('ohne-schrift') && document.body.dataset.ansicht === 'schreiben';
+  if (!sichtbar || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    ziel.textContent = text;
+    held.classList.add('getippt-fertig', 'bereit');
+    return;
+  }
+  const marke = document.createElement('span');
+  marke.className = 'schreibmarke';
+  let i = 0;
+  const schritt = () => {
+    ziel.replaceChildren(document.createTextNode(text.slice(0, i)), marke);
+    if (i === text.length) {
+      held.classList.add('getippt-fertig');
+      setTimeout(() => held.classList.add('bereit'), 140);
+      return;
+    }
+    const zeichen = text[i];
+    i += 1;
+    // Kleine Unregelmäßigkeit wie beim echten Tippen, nach dem Wort eine Atempause
+    setTimeout(schritt, zeichen === ' ' ? 170 : 60 + Math.random() * 70);
+  };
+  setTimeout(schritt, 280);
+}
+
 // Beim ersten Laden schreibt sich das Logo in der eigenen Handschrift, Strich für Strich
 let markeGeschrieben = false;
 function markeSchreiben() {
@@ -452,6 +482,7 @@ async function start() {
   zeichneMarke();
   setzenJetzt();
   zeigeAnsicht(ansichtAusAdresse());
+  heldZeigen();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

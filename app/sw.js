@@ -1,5 +1,5 @@
 // Offline: App und Engine im Cache, damit Feder in der Schule ohne Internet läuft.
-const VERSION = 'feder-9';
+const VERSION = 'feder-10';
 const DATEIEN = [
   './', './index.html', './style.css', './app.js', './editor.js', './editor-logik.js', './brett.js', './vorlage.js', './vorlage-logik.js', './freigabe.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
@@ -17,11 +17,14 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-// Erst Netz, dann Cache: neue Versionen kommen sofort an, offline läuft der Cache
+// Erst Netz, dann Cache: neue Versionen kommen sofort an, offline läuft der Cache.
+// "no-cache" fragt beim Server nach, statt eine bis zu zehn Minuten alte Datei aus dem
+// Browser-Zwischenspeicher zu nehmen; sonst passen neues HTML und altes CSS nicht zusammen.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const frisch = e.request.mode === 'navigate' ? e.request : new Request(e.request, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request)
+    fetch(frisch)
       .then((r) => {
         if (r.ok && new URL(e.request.url).origin === location.origin) {
           const kopie = r.clone();
