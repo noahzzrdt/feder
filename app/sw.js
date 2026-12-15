@@ -1,5 +1,5 @@
 // Offline: App und Engine im Cache, damit Feder in der Schule ohne Internet läuft.
-const VERSION = 'feder-10';
+const VERSION = 'feder-11';
 const DATEIEN = [
   './', './index.html', './style.css', './app.js', './editor.js', './editor-logik.js', './brett.js', './vorlage.js', './vorlage-logik.js', './freigabe.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
