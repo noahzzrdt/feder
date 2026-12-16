@@ -11,27 +11,27 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=feder-12">
+  <link rel="stylesheet" href="style.css?v=feder-13">
   <!-- Versionsnummer an jeder Datei: Nach einem Update kann kein Browser neues HTML mit altem CSS
        oder alten Modulen aus dem Zwischenspeicher mischen. Bei jeder neuen Version hier, in der
        Import-Map und in sw.js dieselbe Nummer eintragen; test/version.test.js prüft das. -->
   <script type="importmap">
 {
   "imports": {
-    "./editor.js": "./editor.js?v=feder-12",
-    "./editor-logik.js": "./editor-logik.js?v=feder-12",
-    "./brett.js": "./brett.js?v=feder-12",
-    "./vorlage.js": "./vorlage.js?v=feder-12",
-    "./vorlage-logik.js": "./vorlage-logik.js?v=feder-12",
-    "./freigabe.js": "./freigabe.js?v=feder-12",
-    "../engine/index.js": "../engine/index.js?v=feder-12",
-    "../engine/layout.js": "../engine/layout.js?v=feder-12",
-    "../engine/markup.js": "../engine/markup.js?v=feder-12",
-    "../engine/paper.js": "../engine/paper.js?v=feder-12",
-    "../engine/rng.js": "../engine/rng.js?v=feder-12",
-    "../engine/svg.js": "../engine/svg.js?v=feder-12",
-    "../engine/pdf.js": "../engine/pdf.js?v=feder-12",
-    "../engine/goodnotes.js": "../engine/goodnotes.js?v=feder-12"
+    "./editor.js": "./editor.js?v=feder-13",
+    "./editor-logik.js": "./editor-logik.js?v=feder-13",
+    "./brett.js": "./brett.js?v=feder-13",
+    "./vorlage.js": "./vorlage.js?v=feder-13",
+    "./vorlage-logik.js": "./vorlage-logik.js?v=feder-13",
+    "./freigabe.js": "./freigabe.js?v=feder-13",
+    "../engine/index.js": "../engine/index.js?v=feder-13",
+    "../engine/layout.js": "../engine/layout.js?v=feder-13",
+    "../engine/markup.js": "../engine/markup.js?v=feder-13",
+    "../engine/paper.js": "../engine/paper.js?v=feder-13",
+    "../engine/rng.js": "../engine/rng.js?v=feder-13",
+    "../engine/svg.js": "../engine/svg.js?v=feder-13",
+    "../engine/pdf.js": "../engine/pdf.js?v=feder-13",
+    "../engine/goodnotes.js": "../engine/goodnotes.js?v=feder-13"
   }
 }
   </script>
@@ -45,10 +45,12 @@
     <symbol id="i-rechts" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
     <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-zu" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+    <symbol id="i-blatt" viewBox="0 0 24 24"><path d="M13.5 3.5h-6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-10z"/><path d="M13.5 3.5v5h5"/><path d="M12 11.5v6m-3-3h6"/></symbol>
+    <symbol id="i-handschrift" viewBox="0 0 24 24"><path d="m14.5 4.5 3 3-8.5 8.5-4 1 1-4z"/><path d="M3.5 20.5c2-1.6 3.6-1.6 5.2 0s3.4 1.6 5.4 0 3.8-1.6 6.4 0"/></symbol>
   </svg>
 
   <header class="kopf">
-    <div class="marke" id="marke" aria-label="Feder">Feder</div>
+    <button class="marke" id="marke" type="button" title="Startseite" aria-label="Feder, Startseite">Feder</button>
     <div class="segment ansicht" id="ansicht" role="tablist" aria-label="Ansicht">
       <button type="button" role="tab" data-ansicht="schreiben" aria-selected="true">Schreiben</button>
       <button type="button" role="tab" data-ansicht="zeichen" aria-selected="false">Zeichen</button>
@@ -116,6 +118,34 @@
         <label class="link" for="datei-handschrift">Ich habe schon eine Datei <svg><use href="#i-rechts"/></svg></label>
       </div>
       <p class="fuss start-fuss">Alles bleibt auf deinem Gerät.</p>
+    </section>
+  </main>
+
+  <main class="heim" id="heim" aria-label="Start">
+    <section class="heim-inhalt">
+      <div class="heim-marke" id="heim-marke" aria-hidden="true">Feder</div>
+      <div class="heim-karten">
+        <div class="heim-karte">
+          <button class="heim-vorne" id="heim-blatt" type="button">
+            <span class="heim-symbol"><svg><use href="#i-blatt"/></svg></span>
+            <span class="heim-worte"><span class="heim-titel">Neues Blatt</span><span class="heim-text" id="heim-blatt-info"></span></span>
+          </button>
+        </div>
+        <div class="heim-karte heim-schrift" id="heim-schrift">
+          <button class="heim-vorne" id="heim-schrift-auf" type="button" aria-expanded="false" aria-controls="heim-wahl">
+            <span class="heim-symbol"><svg><use href="#i-handschrift"/></svg></span>
+            <span class="heim-worte"><span class="heim-titel">Neue Handschrift</span><span class="heim-text" id="heim-schrift-info"></span></span>
+          </button>
+          <div class="heim-wahl" id="heim-wahl" role="group" aria-label="Neue Handschrift">
+            <div class="heim-wahl-kopf">
+              <span>Neue Handschrift</span>
+              <button class="symbol" id="heim-schrift-zu" type="button" aria-label="Schließen"><svg><use href="#i-zu"/></svg></button>
+            </div>
+            <button class="knopf haupt gross" id="heim-vorlage" type="button">Vorlage ausfüllen</button>
+            <label class="knopf gross" for="datei-handschrift">Datei laden</label>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -230,6 +260,6 @@
 
   <div class="meldung" id="meldung" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=feder-12"></script>
+  <script type="module" src="app.js?v=feder-13"></script>
 </body>
 </html>

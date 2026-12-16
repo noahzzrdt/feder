@@ -94,7 +94,7 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     raster.style.setProperty('--spalten', masse.spalten);
     raster.style.setProperty('--kw', `${masse.kw}px`);
     raster.style.setProperty('--kh', `${masse.kh}px`);
-    raster.innerHTML = s.zeichen.map((c) => `<div class="vorlage-zeile${istAusgefuellt(entwurf, c) ? ' fertig' : ''}" data-z="${esc(c)}">`
+    raster.innerHTML = s.zeichen.map((c, i) => `<div class="vorlage-zeile${istAusgefuellt(entwurf, c) ? ' fertig' : ''}" data-z="${esc(c)}" style="--i:${i}">`
       + `<span class="vorlage-zeichen">${esc(c)}</span>`
       + Array.from({ length: KAESTCHEN_PRO_ZEICHEN }, (_, k) => `<canvas class="kaestchen${k ? ' frei' : ''}" aria-label="${esc(c)}, Kästchen ${k + 1}"></canvas>`).join('')
       + '</div>').join('');

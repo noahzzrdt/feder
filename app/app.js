@@ -128,28 +128,41 @@ function heldZeigen() {
   setTimeout(schritt, 280);
 }
 
-// Beim ersten Laden schreibt sich das Logo in der eigenen Handschrift, Strich für Strich
-let markeGeschrieben = false;
-function markeSchreiben() {
-  if (markeGeschrieben) return;
-  markeGeschrieben = true;
+// Logo Strich für Strich schreiben lassen, in der eigenen Handschrift
+function stricheSchreiben(wurzel, verzug = 150) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  $('marke').querySelectorAll('path').forEach((p, i) => {
+  wurzel.querySelectorAll('path').forEach((p, i) => {
     const l = p.getTotalLength();
     if (!l || !p.animate) return;
     p.style.strokeDasharray = `${l}`;
     p.animate([{ strokeDashoffset: l }, { strokeDashoffset: 0 }], {
-      duration: Math.min(520, 160 + l * 6), delay: 150 + i * 90, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards',
+      duration: Math.min(520, 160 + l * 6), delay: verzug + i * 90, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards',
     });
   });
 }
 
+// Beim ersten Laden schreibt sich das Logo im Kopf
+let markeGeschrieben = false;
+function markeSchreiben() {
+  if (markeGeschrieben) return;
+  markeGeschrieben = true;
+  stricheSchreiben($('marke'));
+}
+
 function zeichneMarke() {
-  $('marke').textContent = 'Feder';
-  if (!schrift) return;
+  const svg = markeSvg();
+  for (const id of ['marke', 'heim-marke']) {
+    if (svg) $(id).innerHTML = svg;
+    else $(id).textContent = 'Feder';
+  }
+  if (svg) markeSchreiben();
+}
+
+function markeSvg() {
+  if (!schrift) return null;
   try {
     const { seiten, fehlend } = setzen('Feder', schrift, { papier: 'blanko', seed: 'marke', rand: false, groesse: 2.2 });
-    if (fehlend.length) return;
+    if (fehlend.length) return null;
     const st = seiten[0].striche;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const s of st) for (let i = 0; i < s.p.length; i += 2) {
@@ -158,9 +171,10 @@ function zeichneMarke() {
     }
     const pad = 3;
     const pfade = st.map((s) => `<path d="${strichPfad(s.p)}" stroke="currentColor" stroke-width="${s.w * 1.4}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-    $('marke').innerHTML = `<svg viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" role="img" aria-label="Feder">${pfade}</svg>`;
-    markeSchreiben();
-  } catch { /* Marke bleibt Text */ }
+    return `<svg viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" aria-hidden="true">${pfade}</svg>`;
+  } catch {
+    return null; // Marke bleibt Text
+  }
 }
 
 // ------------------------------------------------------------ Setzen und Vorschau
@@ -332,15 +346,22 @@ function melde(text, aktion) {
   meldungTimer = setTimeout(() => { m.hidden = true; }, aktion ? 8000 : 3200);
 }
 
-const ANSICHTEN = ['schreiben', 'zeichen', 'vorlage'];
+const ANSICHTEN = ['schreiben', 'zeichen', 'vorlage', 'start'];
 const ansichtAusAdresse = () => (ANSICHTEN.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'schreiben');
 
-function zeigeAnsicht(name) {
-  const ansicht = ANSICHTEN.includes(name) && freigegeben() ? name : 'schreiben';
+// von: Lage des kleinen Logos im Kopf, wenn die Startseite per Tipp aufs Logo kommt.
+// Ohne Handschrift ist die Willkommensseite unter "schreiben" die Startseite.
+function zeigeAnsicht(name, { von } = {}) {
+  const erlaubt = ANSICHTEN.includes(name) && freigegeben() && (name !== 'start' || schrift);
+  const ansicht = erlaubt ? name : 'schreiben';
   document.body.dataset.ansicht = ansicht;
   for (const b of $('ansicht').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.ansicht === ansicht));
   if (ansicht === 'zeichen') editor.zeigen();
-  if (ansicht === 'vorlage') vorlage.zeigen();
+  if (ansicht === 'vorlage') {
+    vorlage.zeigen();
+    zeilenEinblenden();
+  }
+  if (ansicht === 'start') heimZeigen(von);
   if (ansicht === 'schreiben') {
     const stand = vorlage.zwischenstand();
     $('start-vorlage').textContent = stand ? `Weiter ausfüllen · ${stand}` : 'Handschrift anlegen';
@@ -348,6 +369,117 @@ function zeigeAnsicht(name) {
   if (ansichtAusAdresse() !== ansicht) {
     history.replaceState(null, '', ansicht === 'schreiben' ? location.pathname + location.search : `#${ansicht}`);
   }
+}
+
+// Beim Betreten der Vorlage kommen die Zeilen nacheinander, beim Blättern nicht mehr
+let zeilenTimer = null;
+function zeilenEinblenden() {
+  const v = $('vorlage');
+  v.classList.remove('rein');
+  void v.offsetWidth;
+  v.classList.add('rein');
+  clearTimeout(zeilenTimer);
+  zeilenTimer = setTimeout(() => v.classList.remove('rein'), 1400);
+}
+
+// ------------------------------------------------------------ Startseite
+
+// Das Logo gleitet aus dem Kopf groß in die Mitte (oder schreibt sich, wenn die Seite direkt
+// geöffnet wurde), danach kommen die beiden Karten gestaffelt aus leichter Unschärfe (style.css).
+function heimZeigen(von) {
+  const heim = $('heim');
+  const gross = $('heim-marke');
+  wahlSchliessen({ fokus: false });
+  const stand = vorlage.zwischenstand();
+  $('heim-vorlage').textContent = stand ? `Weiter ausfüllen · ${stand}` : 'Vorlage ausfüllen';
+  // Unterzeilen zeigen den Stand: wie das neue Blatt aussieht und welche Handschrift ersetzt würde
+  const papier = document.querySelector(`#papier [data-wert="${einst.papier}"]`)?.textContent ?? '';
+  const farbe = document.querySelector(`#farbe [data-wert="${einst.farbe}"]`)?.getAttribute('aria-label') ?? '';
+  $('heim-blatt-info').textContent = [papier, farbe].filter(Boolean).join(' · ');
+  $('heim-schrift-info').textContent = `Aktuell: ${schrift?.name || 'Meine Handschrift'}`;
+
+  heim.classList.remove('da');
+  void heim.offsetWidth; // Karten-Animation neu starten
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ziel = gross.getBoundingClientRect();
+  let verzug = 0;
+  if (!ruhig && von?.height && ziel.height && gross.animate) {
+    const s = von.height / ziel.height;
+    gross.animate([
+      { transform: `translate(${von.left - ziel.left}px, ${von.top - ziel.top}px) scale(${s})` },
+      { transform: 'none' },
+    ], { duration: 640, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+    verzug = 220;
+  } else if (!ruhig) {
+    stricheSchreiben(gross, 80);
+    verzug = 380;
+  }
+  heim.style.setProperty('--verzug', `${verzug}ms`);
+  heim.classList.add('da');
+}
+
+function wahlOeffnen() {
+  $('heim-schrift').classList.add('offen');
+  $('heim-schrift-auf').setAttribute('aria-expanded', 'true');
+  $('heim-vorlage').focus({ preventScroll: true });
+}
+
+function wahlSchliessen({ fokus = true } = {}) {
+  const karte = $('heim-schrift');
+  if (!karte.classList.contains('offen')) return;
+  karte.classList.remove('offen');
+  $('heim-schrift-auf').setAttribute('aria-expanded', 'false');
+  if (fokus) $('heim-schrift-auf').focus({ preventScroll: true });
+}
+
+// Die angetippte Karte wird zu dem, wohin sie führt: Neues Blatt zum Textfeld, Vorlage zur
+// Leiste der Vorlage, eine geladene Datei zur Vorschau. Läuft über View Transitions (Safari 18
+// und neuer, Aussehen in style.css). Ohne sie oder bei "Bewegung reduzieren" wird einfach umgeschaltet.
+function ueberleiten(von, ziel, wechsel) {
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || ruhig || !von) { wechsel(); return; }
+  const wurzel = document.documentElement;
+  let neu = null;
+  wurzel.classList.add('ueberleitung');
+  von.style.viewTransitionName = 'ziel';
+  const t = document.startViewTransition(() => {
+    von.style.viewTransitionName = '';
+    wechsel();
+    neu = ziel();
+    if (neu) neu.style.viewTransitionName = 'ziel';
+  });
+  t.finished.finally(() => {
+    if (neu) neu.style.viewTransitionName = '';
+    von.style.viewTransitionName = '';
+    wurzel.classList.remove('ueberleitung');
+  });
+}
+
+// Neues Blatt: Textfeld leeren, der alte Text lässt sich in der Meldung zurückholen
+function neuesBlatt() {
+  const text = $('text');
+  const alt = text.value;
+  ueberleiten($('heim-blatt').closest('.heim-karte'), () => document.querySelector('.editor'), () => {
+    text.value = '';
+    localStorage.setItem(SCHLUESSEL.text, '');
+    seite = 0;
+    zeigeAnsicht('schreiben');
+    setzenJetzt();
+    text.focus({ preventScroll: true });
+    if (!alt.trim()) return;
+    melde('Neues Blatt.', {
+      text: 'Rückgängig',
+      beiKlick: () => {
+        text.value = alt;
+        localStorage.setItem(SCHLUESSEL.text, alt);
+        setzenJetzt();
+      },
+    });
+  });
+}
+
+function vorlageAusfuellen() {
+  ueberleiten($('heim-schrift'), () => document.querySelector('.vorlage-leiste'), () => zeigeAnsicht('vorlage'));
 }
 
 // PIN prüfen; nach fünf falschen Versuchen eine halbe Minute Pause
@@ -460,14 +592,31 @@ function binde() {
   $('start-pin').addEventListener('submit', pinEingegeben);
   $('zur-vorlage').addEventListener('click', () => zeigeAnsicht('vorlage'));
 
+  $('marke').addEventListener('click', () => {
+    const m = $('marke');
+    zeigeAnsicht('start', { von: (m.querySelector('svg') ?? m).getBoundingClientRect() });
+  });
+  $('heim-blatt').addEventListener('click', neuesBlatt);
+  $('heim-schrift-auf').addEventListener('click', wahlOeffnen);
+  $('heim-schrift-zu').addEventListener('click', () => wahlSchliessen());
+  $('heim-vorlage').addEventListener('click', vorlageAusfuellen);
+  $('heim').addEventListener('click', (e) => { if (!e.target.closest('.heim-schrift')) wahlSchliessen({ fokus: false }); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.dataset.ansicht === 'start') wahlSchliessen();
+  });
+
   $('datei-handschrift').addEventListener('change', async (e) => {
     const datei = e.target.files?.[0];
     if (!datei || !freigegeben()) return;
     try {
-      setzeSchrift(pruefeHandschrift(JSON.parse(await datei.text())));
-      editor.aktualisieren();
-      if (document.body.dataset.ansicht === 'vorlage') zeigeAnsicht('schreiben');
-      melde('Handschrift geladen');
+      const neu = pruefeHandschrift(JSON.parse(await datei.text()));
+      const vonStart = document.body.dataset.ansicht === 'start';
+      ueberleiten(vonStart ? $('heim-schrift') : null, () => document.querySelector('.vorschau'), () => {
+        setzeSchrift(neu);
+        editor.aktualisieren();
+        if (['vorlage', 'start'].includes(document.body.dataset.ansicht)) zeigeAnsicht('schreiben');
+        melde('Handschrift geladen');
+      });
     } catch (err) {
       melde(err.message);
     }

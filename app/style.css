@@ -13,6 +13,7 @@
   --akzent: #0071e3;
   --akzent-druck: #0064c8;
   --link: #0066cc;
+  --akzent-hauch: rgba(0, 113, 227, .1);
   --warn: #b25000;
   --warn-hell: #fff4e5;
   --radius: 18px;
@@ -66,6 +67,7 @@
     --leise: #98989d;
     --akzent-druck: #0062c4;
     --link: #2997ff;
+    --akzent-hauch: rgba(41, 151, 255, .18);
     --warn: #ff9f0a;
     --warn-hell: rgba(255, 159, 10, .14);
     --schatten: none;
@@ -175,8 +177,15 @@ svg use { pointer-events: none; }
 /* ------------------------------------------------------------ Kopf */
 
 .kopf { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 20px 6px; }
-.marke { justify-self: start; height: 34px; display: flex; align-items: center; font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
+.marke {
+  justify-self: start; height: 34px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+  font-weight: 700; font-size: 21px; letter-spacing: -.02em; border-radius: 8px;
+  transition: transform 120ms ease-out, opacity 240ms ease-out;
+}
+.marke:active { transform: scale(.96); }
 .marke svg { height: 34px; width: auto; }
+/* Auf der Startseite steht das Logo groß in der Mitte. Ohne Übergang ausblenden, sonst stünde es kurz doppelt da. */
+body[data-ansicht="start"] .marke { opacity: 0; pointer-events: none; transition: none; }
 .kopf-rechts { justify-self: end; display: flex; align-items: center; gap: 2px; }
 
 /* ------------------------------------------------------------ Schreiben */
@@ -243,6 +252,7 @@ body[data-ansicht="vorlage"] .flaeche, body[data-ansicht="vorlage"] .einstellung
 body.ohne-schrift[data-ansicht="schreiben"] .flaeche, body.ohne-schrift[data-ansicht="schreiben"] .einstellungen { display: none; }
 body:not([data-ansicht="zeichen"]) .zeichen-ansicht { display: none; }
 body:not([data-ansicht="vorlage"]) .vorlage-ansicht { display: none; }
+body[data-ansicht="start"] .flaeche, body[data-ansicht="start"] .einstellungen, body:not([data-ansicht="start"]) .heim { display: none; }
 .start, body.ohne-schrift #sichern { display: none; }
 body.ohne-schrift[data-ansicht="schreiben"] .start { display: flex; }
 
@@ -313,6 +323,77 @@ body.ohne-schrift[data-ansicht="schreiben"] .start { display: flex; }
 /* Gesperrt: ohne PIN und ohne Handschrift nur das Startfeld mit PIN */
 body:not(.gesperrt) .pin, body.gesperrt .start-knoepfe, body.gesperrt .start-fuss,
 body.gesperrt .ansicht, body.gesperrt .kopf-rechts label, body.gesperrt #sichern { display: none; }
+
+/* ------------------------------------------------------------ Startseite */
+
+/* Tipp aufs Logo: Es gleitet groß in die Mitte (app.js), dann kommen zwei Karten gestaffelt aus
+   leichter Unschärfe. --verzug setzt app.js, je nachdem, ob das Logo gleitet oder sich schreibt. */
+.heim {
+  --rein: cubic-bezier(.23, 1, .32, 1);
+  display: grid; place-items: center; min-height: 0; overflow: auto; padding: 0 24px 8vh;
+}
+.heim-inhalt { width: 100%; max-width: 620px; display: flex; flex-direction: column; align-items: center; gap: clamp(40px, 8vh, 72px); }
+.heim-marke {
+  height: clamp(92px, 16vw, 136px); display: flex; align-items: center; transform-origin: 0 0;
+  font-size: clamp(60px, 11vw, 100px); font-weight: 700; letter-spacing: -.035em;
+}
+.heim-marke svg { height: 100%; width: auto; overflow: visible; }
+
+.heim-karten { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.heim-karte {
+  position: relative; display: grid; min-height: 188px; border-radius: 22px; background: var(--flaeche);
+  box-shadow: var(--karte-schatten), 0 6px 24px rgba(0, 0, 0, .05);
+  transition: transform 160ms ease-out, box-shadow 200ms ease-out;
+}
+.heim.da .heim-karte { animation: karte-rein 560ms var(--rein) var(--verzug, 0ms) backwards; }
+.heim.da .heim-karte + .heim-karte { animation-delay: calc(var(--verzug, 0ms) + 70ms); }
+@keyframes karte-rein { from { opacity: 0; transform: translateY(14px) scale(.98); filter: blur(6px); } }
+.heim-karte:has(> .heim-vorne:active) { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) {
+  .heim-karte:has(> .heim-vorne:hover) { box-shadow: var(--karte-hover); }
+}
+
+/* Vorderseite und Auswahl liegen übereinander; beim Aufklappen tauschen sie mit Blende statt Drehung */
+.heim-vorne, .heim-wahl {
+  grid-area: 1 / 1; min-width: 0;
+  transition: opacity 220ms var(--rein), transform 280ms var(--rein), filter 220ms var(--rein), visibility 0s;
+}
+.heim-vorne {
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px;
+  padding: 22px 22px 22px; border: 0; border-radius: inherit; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.heim-symbol { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--akzent-hauch); color: var(--link); }
+.heim-symbol svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.heim-titel { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.022em; }
+.heim-text { display: block; margin-top: 3px; color: var(--leise); font-size: 14.5px; letter-spacing: -.01em; }
+
+.heim-wahl { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; }
+.heim-wahl-kopf { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px auto 6px; font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+.heim-wahl .knopf { width: 100%; }
+.heim-wahl, .heim-schrift.offen .heim-vorne { opacity: 0; visibility: hidden; filter: blur(4px); transition-delay: 0s, 0s, 0s, 280ms; }
+.heim-wahl { transform: scale(1.03); }
+.heim-schrift.offen .heim-vorne { transform: scale(.97); }
+.heim-schrift.offen .heim-wahl { opacity: 1; visibility: visible; filter: none; transform: none; transition-delay: 0s; }
+
+/* Von der Startseite weiter: Die angetippte Karte wächst oder schrumpft zu ihrem Ziel (app.js,
+   ueberleiten), der Rest blendet aus leichter Unschärfe über, die Einstellungen kommen von unten.
+   Gleiche iOS-Kurve wie das Logo. Die neue Ansicht liegt oben und wird zuerst deckend, die Karte
+   verschwindet darunter, so scheint nichts durch. */
+.ueberleitung .kopf { view-transition-name: kopf; }
+.ueberleitung .einstellungen { view-transition-name: leiste; }
+::view-transition-group(ziel), ::view-transition-group(leiste) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+/* Bilder nicht strecken: Beide bleiben in Originalgröße oben links, der wachsende Rahmen gibt das Ziel frei
+   wie ein Fenster, das aufgeht. Gestreckt würde die Schrift der Karte riesig und doppelt. */
+::view-transition-old(ziel), ::view-transition-new(ziel) { width: 100%; height: 100%; object-fit: none; object-position: left top; border-radius: 20px; }
+::view-transition-new(ziel) { animation: vt-her 240ms cubic-bezier(.23, 1, .32, 1) both; }
+::view-transition-old(ziel) { animation: vt-weg 200ms ease-out 40ms both; }
+::view-transition-old(root) { animation: vt-weg 200ms ease-out both; }
+::view-transition-new(root) { animation: vt-her 380ms cubic-bezier(.23, 1, .32, 1) 140ms both; }
+::view-transition-old(kopf), ::view-transition-new(kopf) { animation-duration: 240ms; }
+::view-transition-new(leiste):only-child { animation: vt-hoch 560ms cubic-bezier(.32, .72, 0, 1) 100ms both; }
+@keyframes vt-her { from { opacity: 0; filter: blur(4px); } }
+@keyframes vt-weg { to { opacity: 0; filter: blur(4px); } }
+@keyframes vt-hoch { from { transform: translateY(100%); } }
 
 /* ------------------------------------------------------------ Zeichen */
 
@@ -412,6 +493,9 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 .vorlage-zeile { display: flex; align-items: center; gap: 6px; padding: 10px; background: var(--flaeche); border-radius: 16px; box-shadow: var(--karte-schatten); }
 .vorlage-zeichen { width: 40px; flex: none; text-align: center; font-size: 26px; font-weight: 600; color: var(--grau-text); transition: color 250ms var(--feder); }
 .vorlage-zeile.fertig .vorlage-zeichen { color: var(--link); }
+/* Beim Betreten der Vorlage kommen die Zeilen von oben nach unten (app.js, zeilenEinblenden) */
+.vorlage-ansicht.rein .vorlage-zeile { animation: zeile-rein 460ms cubic-bezier(.23, 1, .32, 1) calc(120ms + var(--i, 0) * 24ms) backwards; }
+@keyframes zeile-rein { from { opacity: 0; transform: translateY(10px); } }
 .kaestchen {
   width: var(--kw); height: var(--kh); flex: none; display: block; background: var(--papier); border-radius: 10px;
   box-shadow: inset 0 0 0 1px var(--rand-feld);
@@ -449,6 +533,7 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 }
 @media (max-width: 600px) {
   .kopf, .flaeche, .einstellungen, .zeichen-ansicht, .vorlage-ansicht { padding-left: 12px; padding-right: 12px; }
+  .heim { padding-left: 16px; padding-right: 16px; }
 }
 
 /* Weniger Bewegung, weniger Glas, mehr Kontrast, wenn das Gerät es wünscht */
@@ -461,7 +546,7 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 }
 @media (prefers-contrast: more) {
   :root { --leise: #4a4a4f; --linie: rgba(0, 0, 0, .3); --rand-feld: rgba(0, 0, 0, .45); }
-  .karte, .vorlage-zeile, .editor, .vorschau { box-shadow: 0 0 0 1px var(--rand-feld); }
+  .karte, .vorlage-zeile, .editor, .vorschau, .heim-karte { box-shadow: 0 0 0 1px var(--rand-feld); }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root { --leise: #c7c7cc; --linie: rgba(255, 255, 255, .35); --rand-feld: rgba(255, 255, 255, .5); }
