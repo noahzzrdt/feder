@@ -386,6 +386,8 @@ body.gesperrt .ansicht, body.gesperrt .kopf-rechts label, body.gesperrt #sichern
 /* ------------------------------------------------------------ Vorlage */
 
 .vorlage-ansicht { min-height: 0; display: flex; flex-direction: column; padding: 4px 20px 16px; overflow: hidden; }
+/* Beim Schreiben liegt der Handballen auf Zeichen, Hinweis oder Kopfzeile. Dort gibt es nichts zu markieren. */
+body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .vorlage-ausfuellen, .vorlage-probe, .vorlage-fertig { display: none; }
 .vorlage-ansicht[data-schritt="ausfuellen"] .vorlage-ausfuellen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .vorlage-ansicht[data-schritt="probe"] .vorlage-probe, .vorlage-ansicht[data-schritt="fertig"] .vorlage-fertig { display: block; overflow: auto; animation: blatt-auf 340ms var(--feder); }

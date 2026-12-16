@@ -133,6 +133,9 @@ export function zeichenbrett(leinwand, {
     else if (e.pointerType === 'touch' && stiftGesehen) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
+    // Hat Safari doch schon etwas markiert, fängt der Strich die Berührung sonst nicht
+    const auswahl = globalThis.getSelection?.();
+    if (auswahl?.rangeCount) auswahl.removeAllRanges();
     try { leinwand.setPointerCapture(e.pointerId); } catch { /* ohne Capture geht es auch */ }
     aktiv = e.pointerId;
     rect = leinwand.getBoundingClientRect();
@@ -158,6 +161,13 @@ export function zeichenbrett(leinwand, {
   leinwand.addEventListener('pointerup', ende);
   leinwand.addEventListener('pointercancel', ende);
   leinwand.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Safari auf iPad und iPhone wertet Berührungen zusätzlich als eigene Gesten aus:
+  // zweimal kurz ansetzen (Punkt auf dem i, Umlaute, Doppelpunkt) markiert Text, langes Halten
+  // zeigt die Lupe. preventDefault auf pointerdown hält das nicht auf, nur auf den Touch-Ereignissen.
+  // Pointer Events kommen trotzdem an, gezeichnet wird weiter über sie.
+  const keineGeste = (e) => { if (e.cancelable) e.preventDefault(); };
+  for (const typ of ['touchstart', 'touchmove', 'touchend']) leinwand.addEventListener(typ, keineGeste, { passive: false });
 
   new ResizeObserver(groesseAnpassen).observe(leinwand);
   lebendeBretter.add({ verbunden: () => leinwand.isConnected, planen });
