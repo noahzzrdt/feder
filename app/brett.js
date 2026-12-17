@@ -30,6 +30,7 @@ export function zeichenbrett(leinwand, {
   let striche = [];
   let vorlage = null;
   let aktiv = null;
+  let aktivArt = null;
   let rect = null;
   let modus = 'schreiben';   // oder 'radieren': berührte Striche verschwinden ganz
   let radiert = false;
@@ -138,8 +139,10 @@ export function zeichenbrett(leinwand, {
     return false;
   }
 
+  const einheiten = (e) => pxZuEinheiten([e.clientX - rect.left - t.ox, e.clientY - rect.top - t.oy], t.skala, rahmen);
+
   function radiereBei(e) {
-    const [x, y] = pxZuEinheiten([e.clientX - rect.left - t.ox, e.clientY - rect.top - t.oy], t.skala, rahmen);
+    const [x, y] = einheiten(e);
     radierer = [x, y];
     const vorher = striche.length;
     striche = striche.filter((p) => !trifft(p, x, y, RADIERER_PX / t.skala));
@@ -155,6 +158,7 @@ export function zeichenbrett(leinwand, {
 
   function punktDazu(e) {
     const p = striche[striche.length - 1];
+    if (!p) return;
     const [x, y] = pxZuEinheiten([e.clientX - rect.left - t.ox, e.clientY - rect.top - t.oy], t.skala, rahmen);
     if (p.length) {
       const dx = (x - p[p.length - 2]) * t.skala, dy = (y - p[p.length - 1]) * t.skala;
@@ -164,16 +168,23 @@ export function zeichenbrett(leinwand, {
   }
 
   leinwand.addEventListener('pointerdown', (e) => {
-    if (aktiv != null) return;
     if (e.pointerType === 'pen') stiftGesehen = true;
     else if (e.pointerType === 'touch' && stiftGesehen) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (aktiv != null) {
+      // Derselbe Zeiger drückt erneut, oder ein neuer erster Zeiger derselben Art: Das Loslassen
+      // des alten ist unterwegs verloren gegangen (auf dem Mac etwa bei Ziehsperre oder wenn das
+      // Fenster den Fokus verliert). Alten Strich abschließen, sonst hinge das Kästchen samt Radierkreis.
+      if (e.pointerId === aktiv || (e.isPrimary && e.pointerType === aktivArt)) ende({ pointerId: aktiv });
+      else return; // zweiter Finger während eines Strichs
+    }
     e.preventDefault();
     // Hat Safari doch schon etwas markiert, fängt der Strich die Berührung sonst nicht
     const auswahl = globalThis.getSelection?.();
     if (auswahl?.rangeCount) auswahl.removeAllRanges();
     try { leinwand.setPointerCapture(e.pointerId); } catch { /* ohne Capture geht es auch */ }
     aktiv = e.pointerId;
+    aktivArt = e.pointerType;
     rect = leinwand.getBoundingClientRect();
     if (modus === 'radieren') {
       radiert = false;
@@ -186,7 +197,17 @@ export function zeichenbrett(leinwand, {
   });
 
   leinwand.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== aktiv) return;
+    // Maus bewegt sich ohne gedrückte Taste, obwohl ein Strich läuft: Loslassen verpasst
+    if (e.pointerId === aktiv && e.pointerType === 'mouse' && e.buttons === 0) ende(e);
+    if (e.pointerId !== aktiv) {
+      // Schweben mit Maus oder Pencil: im Radiermodus zeigt der Kreis, wo radiert würde
+      if (aktiv == null && modus === 'radieren' && e.pointerType !== 'touch') {
+        rect = leinwand.getBoundingClientRect();
+        radierer = einheiten(e);
+        planen();
+      }
+      return;
+    }
     e.preventDefault();
     const folge = e.getCoalescedEvents?.() ?? [];
     for (const f of folge.length ? folge : [e]) {
@@ -196,7 +217,7 @@ export function zeichenbrett(leinwand, {
     planen();
   });
 
-  const ende = (e) => {
+  function ende(e) {
     if (e.pointerId !== aktiv) return;
     aktiv = null;
     if (modus === 'radieren') {
@@ -207,9 +228,14 @@ export function zeichenbrett(leinwand, {
     }
     planen();
     nachStrich(striche);
-  };
+  }
   leinwand.addEventListener('pointerup', ende);
   leinwand.addEventListener('pointercancel', ende);
+  // Geht die Zeigerbindung ohne pointerup verloren, endet der Strich trotzdem
+  leinwand.addEventListener('lostpointercapture', ende);
+  leinwand.addEventListener('pointerleave', () => {
+    if (aktiv == null && radierer) { radierer = null; planen(); }
+  });
   leinwand.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Safari auf iPad und iPhone wertet Berührungen zusätzlich als eigene Gesten aus:
@@ -228,7 +254,13 @@ export function zeichenbrett(leinwand, {
     setzeVorlage(v) { vorlage = v ?? null; planen(); },
     rueckgaengig() { striche.pop(); planen(); },
     leeren() { striche = []; planen(); },
-    setzeModus(m) { modus = m === 'radieren' ? 'radieren' : 'schreiben'; },
+    setzeModus(m) {
+      // Eine noch laufende Geste gehört zum alten Werkzeug: erst abschließen, dann wechseln
+      if (aktiv != null) ende({ pointerId: aktiv });
+      modus = m === 'radieren' ? 'radieren' : 'schreiben';
+      radierer = null;
+      planen();
+    },
     groesseAnpassen,
   };
 }

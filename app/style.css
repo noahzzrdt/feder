@@ -495,7 +495,8 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 /* Radiergummi an: Knopf gefüllt wie ein gedrücktes Werkzeug, Kästchen mit anderem Zeiger */
 .symbol[aria-pressed="true"] { background: var(--akzent); color: white; }
 .symbol[aria-pressed="true"]:hover { background: var(--haupt-hover); }
-.vorlage-raster.radieren .kaestchen { cursor: cell; }
+/* Im Radiermodus zeigt das Brett selbst einen Kreis, wo radiert wird; der Mauszeiger würde nur stören */
+.vorlage-raster.radieren .kaestchen { cursor: none; }
 .vorlage-raster {
   flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--spalten, 1), max-content);
   gap: 12px; justify-content: center; align-content: start;
