@@ -4,7 +4,7 @@
 // genau eine Variante, nichts muss zerlegt werden. Der Entwurf hält die Striche je Kästchen
 // in x-Höhen, so wie sie im Kästchen stehen; erst beim Übernehmen entsteht die Handschrift.
 
-import { leereHandschrift, varianteBauen, vereinfachen } from './editor-logik.js';
+import { leereHandschrift, varianteBauen, vereinfachen, schriftAufbereiten } from './editor-logik.js';
 import { setzen } from '../engine/layout.js';
 import { strichPfad } from '../engine/svg.js';
 
@@ -105,7 +105,8 @@ export function handschriftAusEntwurf(entwurf, name = 'Meine Handschrift') {
     const varianten = (entwurf?.kaestchen?.[c] ?? []).filter((s) => s?.length).map((s) => varianteBauen(s)).filter(Boolean);
     if (varianten.length) schrift.zeichen[c] = varianten;
   }
-  return schrift;
+  // Größe an die Hilfslinien angleichen und verirrte Punkte entfernen, schon für den Probesatz
+  return schriftAufbereiten(schrift);
 }
 
 // Probesatz in der neuen Handschrift, auf die Tinte zugeschnitten

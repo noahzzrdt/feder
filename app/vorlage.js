@@ -14,6 +14,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`)
 const SCHLUESSEL = 'feder.vorlage';
 const PROBE = 'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.\nÜbermäßig große Öfen? Ärger, Spaß: 0123456789 („Ja!“)';
 const ZEILE = { zeichen: 40, luecke: 6, rand: 10, abstand: 12 };
+// x-Höhe der Kästchen in Pixeln. Klein: so viele Zeichen wie möglich pro Seite.
+// Mittel und groß: weniger Zeichen, mehr Platz zum Schreiben, statt mit zwei Fingern zu zoomen.
+const GROESSEN = { klein: null, mittel: 44, gross: 60 };
+const GROESSE_SCHLUESSEL = 'feder.vorlage-groesse';
+// Größe des Layouts ohne Zoom: Zoomen mit zwei Fingern ändert sie nicht, Drehen und Fenstergröße schon
+const fensterGroesse = () => `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`;
 
 export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
   let entwurf = laden();
@@ -21,7 +27,11 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
   let seiten = [];
   let seite = 0;
   let bretter = [];   // { c, k, b } der aktuellen Seite
-  let verlauf = [];   // Reihenfolge der Striche auf dieser Seite, für Rückgängig
+  // Rückgängig über alle Seiten: jeder Schritt merkt sich den Inhalt des Kästchens davor.
+  // Er überlebt Blättern, Zoomen und Drehen, nur Neu starten und Übernehmen leeren ihn.
+  let verlauf = [];   // { c, k, vorher }
+  let modus = 'schreiben';
+  let groesse = GROESSEN[localStorage.getItem(GROESSE_SCHLUESSEL)] !== undefined ? localStorage.getItem(GROESSE_SCHLUESSEL) : 'mittel';
   let timer = null;
 
   function laden() {
@@ -52,14 +62,19 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
 
   function masseBerechnen() {
     const r = $('vorlage-raster').getBoundingClientRect();
-    const xh = r.width < 700 ? 28 : 30;
+    const fest = 2 * ZEILE.rand + ZEILE.zeichen;
+    let xh = GROESSEN[groesse] ?? (r.width < 700 ? 28 : 30);
+    // Nie größer, als Breite und Höhe für ein Kästchen hergeben
+    xh = Math.max(20, Math.min(xh, (r.width - fest - ZEILE.luecke) / KAESTCHEN_RAHMEN.breite, (r.height - 2 * ZEILE.rand) / KAESTCHEN_RAHMEN.hoehe));
     const kw = Math.round(KAESTCHEN_RAHMEN.breite * xh);
     const kh = Math.round(KAESTCHEN_RAHMEN.hoehe * xh);
-    const zw = 2 * ZEILE.rand + ZEILE.zeichen + KAESTCHEN_PRO_ZEICHEN * (kw + ZEILE.luecke);
+    // Auf dem Handy passen große Kästchen nicht dreimal nebeneinander, dann eben zwei oder eins
+    const n = Math.max(1, Math.min(KAESTCHEN_PRO_ZEICHEN, Math.floor((r.width - fest) / (kw + ZEILE.luecke))));
+    const zw = fest + n * (kw + ZEILE.luecke);
     const zh = 2 * ZEILE.rand + kh;
     const spalten = Math.max(1, Math.floor((r.width + ZEILE.abstand) / (zw + ZEILE.abstand)));
     const reihen = Math.max(1, Math.floor((r.height + ZEILE.abstand) / (zh + ZEILE.abstand)));
-    return { kw, kh, spalten, proSeite: spalten * reihen };
+    return { kw, kh, n, spalten, proSeite: spalten * reihen, fenster: fensterGroesse() };
   }
 
   // Kopfzeile und Hinweis bestimmen, wie viel Platz bleibt. Gemessen wird mit dem längsten
@@ -96,23 +111,23 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     raster.style.setProperty('--kh', `${masse.kh}px`);
     raster.innerHTML = s.zeichen.map((c, i) => `<div class="vorlage-zeile${istAusgefuellt(entwurf, c) ? ' fertig' : ''}" data-z="${esc(c)}" style="--i:${i}">`
       + `<span class="vorlage-zeichen">${esc(c)}</span>`
-      + Array.from({ length: KAESTCHEN_PRO_ZEICHEN }, (_, k) => `<canvas class="kaestchen${k ? ' frei' : ''}" aria-label="${esc(c)}, Kästchen ${k + 1}"></canvas>`).join('')
+      + Array.from({ length: masse.n }, (_, k) => `<canvas class="kaestchen${k ? ' frei' : ''}" aria-label="${esc(c)}, Kästchen ${k + 1}"></canvas>`).join('')
       + '</div>').join('');
 
     bretter = [];
-    verlauf = [];
+    raster.classList.toggle('radieren', modus === 'radieren');
     for (const zeile of raster.querySelectorAll('.vorlage-zeile')) {
       const c = zeile.dataset.z;
       zeile.querySelectorAll('canvas').forEach((leinwand, k) => {
-        const i = bretter.length;
         const b = zeichenbrett(leinwand, {
           rahmen: KAESTCHEN_RAHMEN,
           metrik: () => STANDARD_METRIK,
           beschriften: false,
           dicke: 0.065,
-          nachStrich: (striche) => { verlauf.push(i); merken(c, k, striche); },
+          nachStrich: (striche) => { verlauf.push({ c, k, vorher: kaestchenVon(entwurf, c, k) }); merken(c, k, striche); },
         });
         b.setzeStriche(kaestchenVon(entwurf, c, k));
+        b.setzeModus(modus);
         bretter.push({ c, k, b });
       });
     }
@@ -131,17 +146,70 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     const f = fortschritt(entwurf);
     $('vorlage-zahl').textContent = `${f.fertig} von ${f.gesamt} Pflichtzeichen`;
     $('vorlage-balken').style.width = `${Math.round((100 * f.fertig) / f.gesamt)}%`;
-    $('vorlage-rueckgaengig').disabled = !verlauf.length;
+    // Grau nur, wenn es wirklich nichts zurückzunehmen gibt
+    $('vorlage-rueckgaengig').disabled = !verlauf.length && !bretter.some(({ c, k }) => kaestchenVon(entwurf, c, k).length);
+    $('vorlage-neu').disabled = entwurfIstLeer(entwurf);
+    $('vorlage-radierer').setAttribute('aria-pressed', String(modus === 'radieren'));
+    for (const b of $('vorlage-groesse').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.wert === groesse));
     $('vorlage-zurueck').disabled = seite === 0;
     $('vorlage-weiter').textContent = seite >= seiten.length - 1 ? 'Probe ansehen' : 'Weiter';
   }
 
   function rueckgaengig() {
-    const i = verlauf.pop();
-    if (i == null) return;
-    const { c, k, b } = bretter[i];
-    b.rueckgaengig();
-    merken(c, k, b.striche);
+    let schritt = verlauf.pop();
+    // Ohne Verlauf, etwa nach dem Neuladen: letzter Strich im letzten beschriebenen Kästchen der Seite
+    if (!schritt) {
+      for (const { c, k } of [...bretter].reverse()) {
+        const st = kaestchenVon(entwurf, c, k);
+        if (st.length) { schritt = { c, k, vorher: st.slice(0, -1) }; break; }
+      }
+    }
+    if (!schritt) return;
+    const { c, k, vorher } = schritt;
+    merken(c, k, vorher);
+    const hier = bretter.find((x) => x.c === c && x.k === k);
+    if (hier) { hier.b.setzeStriche(kaestchenVon(entwurf, c, k)); return; }
+    // Der Schritt lag auf einer anderen Seite: dorthin blättern, damit man sieht, was passiert ist
+    const i = seiten.findIndex((x) => x.zeichen.includes(c));
+    if (i >= 0) seite = i;
+    seiteZeichnen();
+  }
+
+  function radiererUmschalten() {
+    modus = modus === 'radieren' ? 'schreiben' : 'radieren';
+    for (const { b } of bretter) b.setzeModus(modus);
+    $('vorlage-raster').classList.toggle('radieren', modus === 'radieren');
+    knoepfe();
+  }
+
+  function groesseWaehlen(neu) {
+    if (!(neu in GROESSEN) || neu === groesse) return;
+    groesse = neu;
+    try { localStorage.setItem(GROESSE_SCHLUESSEL, neu); } catch { /* egal */ }
+    aufteilen();
+    seiteZeichnen();
+  }
+
+  // Alles leeren; der alte Stand lässt sich über die Meldung zurückholen
+  function neuStarten() {
+    if (entwurfIstLeer(entwurf)) return;
+    const alt = { entwurf, verlauf };
+    entwurf = leererEntwurf();
+    verlauf = [];
+    sofortSpeichern();
+    aufteilen();
+    seite = 0;
+    seiteZeichnen();
+    melde('Vorlage geleert.', {
+      text: 'Rückgängig',
+      beiKlick: () => {
+        ({ entwurf, verlauf } = alt);
+        sofortSpeichern();
+        aufteilen();
+        seite = 0;
+        seiteZeichnen();
+      },
+    });
   }
 
   function blaettern(d) {
@@ -176,6 +244,7 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     if (!Object.keys(neu.zeichen).length) { melde('Die Vorlage ist noch leer.'); return; }
     if (!uebernehmen(neu)) return;
     entwurf = leererEntwurf();
+    verlauf = [];
     seite = 0;
     seiten = [];
     sofortSpeichern();
@@ -185,6 +254,9 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
   // ---------------------------------------------------------- Bedienung
 
   $('vorlage-rueckgaengig').addEventListener('click', rueckgaengig);
+  $('vorlage-radierer').addEventListener('click', radiererUmschalten);
+  $('vorlage-neu').addEventListener('click', neuStarten);
+  $('vorlage-groesse').addEventListener('click', (e) => groesseWaehlen(e.target.closest('button')?.dataset.wert));
   $('vorlage-zurueck').addEventListener('click', () => blaettern(-1));
   $('vorlage-weiter').addEventListener('click', () => blaettern(1));
   $('vorlage-spaeter').addEventListener('click', () => { sofortSpeichern(); zeige('schreiben'); });
@@ -198,6 +270,7 @@ export function vorlageAnsicht({ uebernehmen, sichern, melde, zeige }) {
     clearTimeout(groesseTimer);
     groesseTimer = setTimeout(() => {
       if (document.body.dataset.ansicht !== 'vorlage' || $('vorlage').dataset.schritt !== 'ausfuellen') return;
+      if (masse && fensterGroesse() === masse.fenster) return;
       aufteilen();
       seiteZeichnen();
     }, 150);

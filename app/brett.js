@@ -6,6 +6,7 @@ import { BRETT, STANDARD_METRIK, pxZuEinheiten } from './editor-logik.js';
 
 // Nach dem ersten Pencil-Strich zählen Finger auf Zeichenflächen nicht mehr (Handballen)
 let stiftGesehen = false;
+const RADIERER_PX = 11;
 
 // Farben kommen aus dem Stylesheet (--brett-*), damit der Dunkelmodus auch auf dem Brett gilt.
 // Wechselt das Gerät zwischen hell und dunkel, zeichnen sich alle offenen Bretter neu.
@@ -30,6 +31,10 @@ export function zeichenbrett(leinwand, {
   let vorlage = null;
   let aktiv = null;
   let rect = null;
+  let modus = 'schreiben';   // oder 'radieren': berührte Striche verschwinden ganz
+  let radiert = false;
+  let radierer = null;       // Lage des Radiergummis in Einheiten, für den Kreis
+
   let geplant = false;
   let t = { skala: 100, ox: 0, oy: 0 };
   let flaeche = { w: 0, h: 0 };
@@ -109,6 +114,37 @@ export function zeichenbrett(leinwand, {
     }
     ctx.strokeStyle = farbe('--brett-tinte', '#16161a');
     for (const p of striche) strichZeichnen(p);
+    if (radierer) {
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = farbe('--brett-xhoehe', '#7f8fb8');
+      ctx.beginPath();
+      ctx.arc(sx(radierer[0]), sy(radierer[1]), RADIERER_PX, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Radiergummi: jeder Strich, der den Kreis berührt, fliegt ganz raus
+  function trifft(p, x, y, r) {
+    const r2 = r * r;
+    if (p.length < 4) return (p[0] - x) ** 2 + (p[1] - y) ** 2 <= r2;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay;
+      const l2 = dx * dx + dy * dy;
+      const u = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      if ((ax + u * dx - x) ** 2 + (ay + u * dy - y) ** 2 <= r2) return true;
+    }
+    return false;
+  }
+
+  function radiereBei(e) {
+    const [x, y] = pxZuEinheiten([e.clientX - rect.left - t.ox, e.clientY - rect.top - t.oy], t.skala, rahmen);
+    radierer = [x, y];
+    const vorher = striche.length;
+    striche = striche.filter((p) => !trifft(p, x, y, RADIERER_PX / t.skala));
+    if (striche.length !== vorher) radiert = true;
+    planen();
   }
 
   function planen() {
@@ -139,6 +175,11 @@ export function zeichenbrett(leinwand, {
     try { leinwand.setPointerCapture(e.pointerId); } catch { /* ohne Capture geht es auch */ }
     aktiv = e.pointerId;
     rect = leinwand.getBoundingClientRect();
+    if (modus === 'radieren') {
+      radiert = false;
+      radiereBei(e);
+      return;
+    }
     striche.push([]);
     punktDazu(e);
     planen();
@@ -148,13 +189,22 @@ export function zeichenbrett(leinwand, {
     if (e.pointerId !== aktiv) return;
     e.preventDefault();
     const folge = e.getCoalescedEvents?.() ?? [];
-    for (const f of folge.length ? folge : [e]) punktDazu(f);
+    for (const f of folge.length ? folge : [e]) {
+      if (modus === 'radieren') radiereBei(f);
+      else punktDazu(f);
+    }
     planen();
   });
 
   const ende = (e) => {
     if (e.pointerId !== aktiv) return;
     aktiv = null;
+    if (modus === 'radieren') {
+      radierer = null;
+      planen();
+      if (radiert) nachStrich(striche);
+      return;
+    }
     planen();
     nachStrich(striche);
   };
@@ -178,6 +228,7 @@ export function zeichenbrett(leinwand, {
     setzeVorlage(v) { vorlage = v ?? null; planen(); },
     rueckgaengig() { striche.pop(); planen(); },
     leeren() { striche = []; planen(); },
+    setzeModus(m) { modus = m === 'radieren' ? 'radieren' : 'schreiben'; },
     groesseAnpassen,
   };
 }

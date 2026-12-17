@@ -4,6 +4,7 @@ import { setzen, seiteAlsSvg, seitenAlsPdf, seitenAlsGoodnotesAsync, strichPfad 
 import { zeichenEditor } from './editor.js';
 import { vorlageAnsicht } from './vorlage.js';
 import { PIN, pinPruefen } from './freigabe.js';
+import { schriftAufbereiten } from './editor-logik.js';
 
 const $ = (id) => document.getElementById(id);
 const SCHLUESSEL = { text: 'feder.text', einst: 'feder.einstellungen', schrift: 'feder.handschrift', freigabe: 'feder.freigabe' };
@@ -50,7 +51,7 @@ function speichereHandschrift(json) {
 
 // Neue Handschrift aus dem Zeichen-Editor: sofort speichern und in der Vorschau wirksam
 function setzeSchrift(neu) {
-  schrift = neu;
+  schrift = schriftAufbereiten(neu);
   if (!speichereHandschrift(neu)) melde('Der Speicher des Browsers ist voll. Sichere die Handschrift als Datei, sonst ist die Änderung beim nächsten Laden weg.');
   zeigeStatus();
   zeichneMarke();
@@ -626,7 +627,7 @@ function binde() {
 
 async function start() {
   binde();
-  schrift = await handschriftLaden();
+  schrift = schriftAufbereiten(await handschriftLaden());
   zeigeStatus();
   zeichneMarke();
   setzenJetzt();

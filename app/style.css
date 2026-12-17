@@ -485,7 +485,17 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 .balken div { height: 100%; width: 0; background: var(--akzent); border-radius: 99px; transition: width .5s var(--feder); }
 .vorlage-knoepfe { display: flex; gap: 4px; align-items: center; }
 .vorlage-knoepfe .knopf { margin-left: 6px; }
-.vorlage-hinweis { margin: 12px 6px 12px; color: var(--leise); font-size: 14px; text-align: center; }
+.vorlage-unterzeile { display: flex; align-items: center; gap: 8px 16px; margin: 10px 2px; }
+.vorlage-hinweis { flex: 1; margin: 0; color: var(--leise); font-size: 14px; text-align: center; }
+.segment.groesse button { padding: 4px 11px; line-height: 1.1; min-width: 34px; }
+.groesse [data-wert="klein"] { font-size: 11px; }
+.groesse [data-wert="mittel"] { font-size: 14px; }
+.groesse [data-wert="gross"] { font-size: 17px; }
+#vorlage-neu:disabled { visibility: hidden; }
+/* Radiergummi an: Knopf gefüllt wie ein gedrücktes Werkzeug, Kästchen mit anderem Zeiger */
+.symbol[aria-pressed="true"] { background: var(--akzent); color: white; }
+.symbol[aria-pressed="true"]:hover { background: var(--haupt-hover); }
+.vorlage-raster.radieren .kaestchen { cursor: cell; }
 .vorlage-raster {
   flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--spalten, 1), max-content);
   gap: 12px; justify-content: center; align-content: start;
@@ -534,6 +544,8 @@ body[data-ansicht="vorlage"] .kopf, .vorlage-ausfuellen { -webkit-user-select: n
 @media (max-width: 600px) {
   .kopf, .flaeche, .einstellungen, .zeichen-ansicht, .vorlage-ansicht { padding-left: 12px; padding-right: 12px; }
   .heim { padding-left: 16px; padding-right: 16px; }
+  .vorlage-unterzeile { flex-wrap: wrap; justify-content: space-between; }
+  .vorlage-hinweis { order: -1; flex-basis: 100%; }
 }
 
 /* Weniger Bewegung, weniger Glas, mehr Kontrast, wenn das Gerät es wünscht */
